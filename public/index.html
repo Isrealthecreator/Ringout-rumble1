@@ -472,7 +472,7 @@ Object.assign(KITS,{
 const NEW=(name,color,trim,build,weapon,head,kit,mod)=>({name,color,trim,build,weapon,head,kit,mod});
 /* ---------- Christmas patch ---------- */
 Object.assign(WEAPONS,{sack:{label:'Gift sack',reach:26,t:1.15,len:42},cane:{label:'Candy cane',reach:34,t:.95,len:52}});
-HEADS.push('santahat','elfhat','grinch','tophat');
+HEADS.push('santahat','elfhat','grinch','tophat','hardhat','plume');
 Object.assign(KITS,{
  santa:K('holiday','#e63946','Christmas (Santa)',
   H('Gift Bomb','cast',11,4,16,{spawn:'gift'}),
@@ -490,12 +490,27 @@ KITS.mirage=K('trick','#b44cff','Illusion (Mirage)',
  H('Card Fan','cast',9,4,13,{spawn:'cards'}),
  H('Vanish','rise',5,17,10,{...hit(0,-58,90,100,9,8.5,.66,84),vy:-19.5,drift:9,trail:true}),
  H('Surprise Rabbit','cast',12,5,17,{spawn:'rabbit'}),{ranged:true});
+KITS.fuse=K('blast','#ff8a1f','Demolition (Fuse)',
+ H('Dynamite','cast',11,4,16,{spawn:'dynamite'}),
+ H('Rocket Boots','rise',6,17,11,{...hit(0,-50,110,110,13,9.5,.8,82),vy:-20,drift:7,trail:true}),
+ H('Land Mines','cast',12,5,18,{spawn:'mines'}),{ranged:true});
+KITS.bastion=K('iron','#8fb4d9','Fortress (Bastion)',
+ H('Shield Charge','jab',9,12,15,{...hit(40,-44,84,76,15,9,1,34),dash:15,trail:true}),
+ H('Rampart Leap','rise',7,17,11,{...hit(0,-58,100,100,11,9,.7,84),vy:-17.5,drift:5}),
+ H('Fortress Slam','slam',14,6,19,{...hit(0,-32,200,90,16,9.5,1,70),quake:true}));
+KITS.talon=K('wind','#ffd36e','Falconry (Talon)',
+ H('Falcon Strike','cast',9,4,14,{spawn:'falcon'}),
+ H('Updraft','rise',5,16,9,{...hit(0,-58,80,110,8,8,.6,84),vy:-21,drift:11,trail:true}),
+ H('Feather Storm','cast',11,4,16,{spawn:'feathers'}),{ranged:true});
 
 PRESETS.push(
  NEW('Santa','#d62828','#ffffff','heavy','sack','santahat','santa',{power:1.05,weight:1.04}),
  NEW('Elf','#2f9e4f','#e63946','light','cane','elfhat','elf',{spd:1.06,power:.95}),
  NEW('Grinch','#7bc043','#c1121f','balanced','claws','grinch','grinch',{spd:1.04,power:1.02}),
  NEW('Mirage','#7b3fe4','#ffd36e','light','staff','tophat','mirage',{spd:1.05,power:.94}),
+ NEW('Fuse','#f2c230','#ff5a1f','heavy','hammer','hardhat','fuse',{spd:.98,power:1.06}),
+ NEW('Bastion','#5b7fa6','#ffd36e','heavy','spear','helm','bastion',{weight:1.06,spd:.95}),
+ NEW('Talon','#a9792b','#fff0b3','acrobat','daggers','plume','talon',{spd:1.04,power:.92}),
  NEW('Mira','#e07b39','#ffe9a3','light','bow','hood','mira',{power:1.0}),
  NEW('Grimm','#2f3b4f','#7dffcf','balanced','scythe','hood','grimm',{spd:.95,weight:1.05}),
  NEW('Juno','#6a3fb5','#ffd6ff','balanced','orb','halo','juno',{jump:1.04,weight:.94,power:1.1}),
@@ -515,7 +530,7 @@ for(const [n,k] of [['Kito','kito'],['Isla','isla'],['Zephyr','zephyr'],['Rook',
 const statsFor=d=>{const s={...BUILDS[d.build]};for(const [k,v] of Object.entries(d.mod||{}))s[k]*=v;return s};
 const TITLES={Vex:'The Cinder Brawler',Brunna:'Warden of Stone',Kito:'Storm Duelist',Sable:'Void Lancer',Isla:'Frost Weaver',Zephyr:'Dancer of Gales',Rook:'Walking Arsenal',Nyx:'Shadow Courier',
  Mira:'Sunbow Huntress',Grimm:'Soul Reaper',Juno:'Star Shepherd',Tusk:'The Red Charge',Pip:'Boom Mechanic',Koi:'Tide Caller',Thorn:'Wild Warden',Rai:'Quiet Blade',Solace:'Dawn Paladin',
- Vena:'Venom Dancer',Marlow:'Sky Corsair',Echo:'Living Soundwave',Blitz:'Fastest Alive',Orin:'Keeper of Hours',Draga:'Dragonheart',Santa:'Jolly Bruiser',Elf:'Workshop Rascal',Grinch:'Heart Too Small',Mirage:'Stage Illusionist'};
+ Vena:'Venom Dancer',Marlow:'Sky Corsair',Echo:'Living Soundwave',Blitz:'Fastest Alive',Orin:'Keeper of Hours',Draga:'Dragonheart',Santa:'Jolly Bruiser',Elf:'Workshop Rascal',Grinch:'Heart Too Small',Mirage:'Stage Illusionist',Fuse:'Demolition Queen',Bastion:'Iron Guardian',Talon:'Sky Falconer'};
 
 function boom(s,r=140){shot(s.own,{kind:'boom',x:s.x,y:s.y,w:r,h:r,life:7,d:s.d,k:s.k,g:s.g,a:62});ring(s.x,s.y,s.col,r*.8);spark(s.x,s.y,'#ffe08a',22,12);M.shake=Math.max(M.shake,9);noise(.25,240,.3)}
 // projectiles and zones for the new legends
@@ -546,6 +561,10 @@ function spawnLegend(f,kind,S){
  if(kind==='toys')for(const [vx,vy] of [[3,-5],[6,-4],[9,-3]])S({x:x+F*30,y:y-30,vx:F*vx,vy,grav:.5,bounce:.55,w:30,h:30,life:90,boom:100,d:7,k:7,g:.6,a:58});
  if(kind==='snatch')S({x:x+F*60,y:y-52,vx:F*5,w:56,h:56,life:70,attract:260,d:8,k:7,g:.6,a:60,once:true});
  if(kind==='stink')S({x:x+F*70,y:y-30,w:200,h:90,life:210,d:2,k:3,g:.05,a:90,rehit:28,poison:80,heavy:false});
+ if(kind==='dynamite')S({x:x+F*30,y:y-60,vx:F*7.5,vy:-6,grav:.55,bounce:.5,w:26,h:34,life:50,boom:210,d:14,k:10,g:.8,a:60});
+ if(kind==='mines')for(const o of [70,130,190])S({x:x+F*o,y:y-30,grav:.6,bounce:.01,w:30,h:20,life:280,boom:120,d:12,k:9,g:.75,a:62});
+ if(kind==='falcon')S({x:x+F*30,y:y-60,vx:F*9,vy:-4,w:36,h:26,life:75,home:.55,d:8,k:7,g:.6,a:40,once:true});
+ if(kind==='feathers')for(let i=-2;i<=2;i++)S({x:x+F*20,y:y-60,vx:F*(7+i*1.6),vy:-9+i*1.5,grav:.35,w:22,h:12,life:46,d:4,k:5,g:.4,a:50,once:true,heavy:false});
  if(kind==='cards')for(const vy of [-2.8,0,2.8])S({x:x+F*36,y:y-48,vx:F*15,vy,w:24,h:30,life:32,d:5,k:5,g:.45,a:38,once:true,heavy:false});
  if(kind==='rabbit')S({x:x+F*30,y:y-40,vx:F*7,vy:-9,grav:.55,bounce:.7,w:34,h:30,life:100,boom:120,d:11,k:9,g:.75,a:60});
  if(kind==='comets')for(const s of [-1,1])S({x:x+s*60,y:y-30,vx:s*11,w:56,h:56,life:36,d:10,k:8.5,g:.65,a:65});
@@ -571,6 +590,10 @@ function drawLegendShot(s){
   case 'timefield':{g.translate(x,y);g.globalAlpha=Math.min(.22,s.life/100);g.fillStyle=col;g.beginPath();g.arc(0,0,110,0,7);g.fill();g.globalAlpha=Math.min(.8,s.life/40);g.strokeStyle=col;g.lineWidth=3;g.stroke();for(let i=0;i<12;i++){g.save();g.rotate(i*Math.PI/6);g.fillStyle=col;g.fillRect(-2,-106,4,14);g.restore()}for(const [r,len] of [[t*.03,80],[t*.003,52]]){g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(r)*len,Math.sin(r)*len);g.stroke()}return true}
   case 'gift':case 'snatch':{g.translate(x,y);g.rotate(t*.12);const q=w/2;g.fillStyle=s.kind==='gift'?col:'#c1121f';g.fillRect(-q,-q,w,w);g.fillStyle='#ffe14a';g.fillRect(-3,-q,6,w);g.fillRect(-q,-3,w,6);g.strokeStyle='#1b1830';g.lineWidth=2.5;g.strokeRect(-q,-q,w,w);return true}
  case 'coal':g.fillStyle='#17141f';g.beginPath();g.arc(x,y,12,0,7);g.fill();g.fillStyle='#ff8a3d';g.globalAlpha=.7;g.beginPath();g.arc(x-3,y-3,3,0,7);g.fill();return true;
+ case 'dynamite':g.translate(x,y);g.rotate(t*.3);g.fillStyle='#d62828';g.fillRect(-6,-16,12,32);g.fillStyle='#ffe9a3';g.fillRect(-6,-4,12,6);g.strokeStyle='#17141f';g.lineWidth=2;g.strokeRect(-6,-16,12,32);g.strokeStyle='#8a6a3a';g.lineWidth=3;g.beginPath();g.moveTo(0,-16);g.quadraticCurveTo(6,-24,2,-28);g.stroke();g.fillStyle=t%6<3?'#ffe14a':'#ff7a2f';g.beginPath();g.arc(2,-29,4,0,7);g.fill();return true;
+ case 'mine':case 'mines':g.translate(x,y);g.fillStyle='#2a2f3a';g.beginPath();g.ellipse(0,2,17,9,0,0,7);g.fill();g.strokeStyle='#17141f';g.lineWidth=2;g.stroke();g.fillStyle=t%30<15?'#ff3b3b':'#661111';g.beginPath();g.arc(0,-3,4,0,7);g.fill();return true;
+ case 'falcon':g.translate(x,y);g.scale(Math.sign(s.vx)||1,1);g.fillStyle='#8a5a1f';g.beginPath();g.ellipse(0,0,16,8,0,0,7);g.fill();g.fillStyle='#ffd36e';g.beginPath();g.moveTo(14,-2);g.lineTo(24,2);g.lineTo(14,4);g.fill();g.fillStyle='#6a4415';g.beginPath();g.moveTo(-4,-2);g.lineTo(-16,-16+Math.sin(t*.7)*7);g.lineTo(4,-3);g.fill();g.fillStyle='#fff';g.fillRect(8,-4,3,3);return true;
+ case 'feathers':g.translate(x,y);g.rotate(t*.35);g.fillStyle='#fff0b3';g.beginPath();g.ellipse(0,0,12,4,0,0,7);g.fill();g.strokeStyle='#a9792b';g.lineWidth=2;g.beginPath();g.moveTo(-12,0);g.lineTo(12,0);g.stroke();return true;
  case 'cards':g.translate(x,y);g.rotate(t*.5);g.fillStyle='#fff';g.fillRect(-11,-15,22,30);g.strokeStyle='#17141f';g.lineWidth=2;g.strokeRect(-11,-15,22,30);g.fillStyle='#e63946';g.beginPath();g.moveTo(0,-8);g.lineTo(6,0);g.lineTo(0,8);g.lineTo(-6,0);g.fill();return true;
  case 'rabbit':g.translate(x,y);g.fillStyle='#fff';g.beginPath();g.ellipse(0,2,17,13,0,0,7);g.fill();g.beginPath();g.ellipse(-7,-16,4,11,-.2,0,7);g.ellipse(7,-16,4,11,.2,0,7);g.fill();g.fillStyle='#ff9db5';g.fillRect(-8,-22,3,9);g.fillRect(5,-22,3,9);g.fillStyle='#17141f';g.fillRect(-8,-2,4,4);g.fillRect(5,-2,4,4);return true;
  case 'candy':g.translate(x,y);g.rotate(t*.4);g.lineWidth=7;g.strokeStyle='#fff';g.beginPath();g.moveTo(-18,8);g.lineTo(-18,-6);g.arc(-9,-6,9,Math.PI,0);g.stroke();g.strokeStyle='#e63946';g.setLineDash([6,6]);g.stroke();return true;
@@ -815,6 +838,8 @@ function drawFighter(c,d,p,extra={}){
  if(d.head==='ears'){shape([[-16,-6],[-15,-28],[-2,-17]],d.trim);shape([[3,-17],[15,-28],[16,-6]],d.trim)}
  if(d.head==='crown')shape([[-14,-11],[-16,-28],[-7,-20],[0,-31],[7,-20],[16,-28],[14,-11]],d.trim);
  if(d.head==='santahat'){shape([[-16,-9],[17,-9],[14,-22],[2,-34],[-22,-26],[-12,-16]],'#d62828');c.fillStyle='#fff';c.fillRect(-18,-14,38,7);c.beginPath();c.arc(-22,-27,6,0,7);c.fill();shape([[-14,5],[16,4],[12,18],[2,26],[-8,18]],'#fff')}
+ if(d.head==='hardhat'){shape([[-17,-6],[-15,-21],[0,-28],[15,-21],[17,-6]],d.trim);shape([[-24,-7],[-22,-12],[24,-12],[26,-7]],d.trim);stroke([[0,-27],[0,-12]],4,d.color)}
+ if(d.head==='plume'){shape([[-4,-14],[-14,-34],[4,-44],[2,-20]],d.trim);shape([[4,-14],[6,-36],[22,-38],[12,-16]],d.color);stroke([[-6,-14],[0,-40]],2,d.color)}
  if(d.head==='tophat'){shape([[-13,-14],[-11,-44],[13,-44],[14,-14]],'#1b1530');shape([[-13,-15],[-12,-23],[12,-23],[13,-15]],'#ffd36e');shape([[-25,-9],[-22,-15],[24,-15],[27,-9]],'#1b1530')}
  if(d.head==='elfhat'){shape([[-20,-8],[-22,-26],[-2,-20],[0,-30],[26,-34],[8,-12]],'#2f9e4f');stroke([[-20,-9],[10,-12]],5,'#e63946');c.fillStyle='#ffe14a';c.beginPath();c.arc(26,-34,5,0,7);c.fill();shape([[-15,-1],[-35,-9],[-14,6]],d.color);shape([[13,-2],[28,-14],[17,7]],d.color)}
  if(d.head==='grinch'){shape([[-14,-12],[-18,-28],[-6,-18],[0,-32],[8,-18],[18,-26],[16,-10]],'#5d9a2a');stroke([[2,-9],[15,-4]],3.5,'#17141f');stroke([[-6,-8],[2,-4]],3.5,'#17141f')}
