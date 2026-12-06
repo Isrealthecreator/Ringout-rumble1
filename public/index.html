@@ -323,7 +323,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
  Math.sin=dsin;Math.cos=x=>dsin(x+HP);
  Math.atan2=(y,x)=>{if(x===0&&y===0)return 0;const ax=Math.abs(x),ay=Math.abs(y);let a=ax>=ay?atn(ay/ax):HP-atn(ax/ay);if(x<0)a=Math.PI-a;return y<0?-a:a};
  Math.hypot=(...v)=>{let t=0;for(const n of v)t+=n*n;return Math.sqrt(t)};}
-let inSim=false,simState=1;
+let inSim=false,simState=1,RESIM=false;
 const simSeed=n=>{simState=n>>>0||1};
 const simRand=()=>{simState=(simState+0x6D2B79F5)>>>0;let t=simState;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+(inSim?simRand():Math.random())*(b-a);
@@ -724,7 +724,7 @@ const BLAST={l:-460,r:1740,t:-470,b:1120},GRAV=.85;
 /* ---------- sound ---------- */
 let ac=null,muted=false,noiseBuf=null;
 function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-function tone(f,end,dur,type='square',vol=.07){
+function tone(f,end,dur,type='square',vol=.07){if(RESIM)return;
  if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+dur);
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
@@ -1216,7 +1216,7 @@ function step(){
  for(const f of M.f){f.prev={...f.in};animate(f)}
  if(M.train){const d=M.f[1];if(d.stun>0||d.frozen>0)M.idle=0;else M.idle++;if(M.idle>150&&d.pct>0&&!d.dead)d.pct=0;for(const f of M.f)if(f.stocks<50)f.stocks=99}
  const out=M.f.filter(f=>f.stocks<=0);
- if(out.length&&!M.slow){M.over=out.length===2?'Draw':M.f.find(f=>f.stocks>0);showOver()}
+ if(out.length&&!M.slow){M.over=out.length===2?'Draw':M.f.find(f=>f.stocks>0);if(!ONL.match)showOver()}
 }
 
 function movePlatforms(){
@@ -1813,8 +1813,9 @@ function onPeerMsg(d){
   case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;break}
   case 'start':{if(ONL.role!=='guest'||ONL.match&&!M.over)break;const a=cleanDef(d.defs?.[0]),b=cleanDef(d.defs?.[1]);
    if(!a||!b||!(d.stage>=0&&d.stage<STAGES.length))break;
-   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,3,12)});break}
-  case 'in':if(ONL.match){const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]);e[1-ONL.my]=d.b|0}break;
+   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,6)});break}
+  case 'in':if(ONL.match){const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
+   if(d.f<ONL.F&&ONL.used[d.f]!==undefined&&ONL.used[d.f]!==v)ONL.rb=ONL.rb===null?d.f:Math.min(ONL.rb,d.f)}break;
   case 'cs':if(ONL.match){ONL.rh[d.f]=d.h;onlineCheck(d.f)}break;
   case 'rematch':ONL.oppRq=true;if(ONL.role==='host'&&ONL.myRq)onlineHostRestart();break;
   case 'leavematch':if(ONL.match)onlineOppGone();break;
@@ -1834,7 +1835,7 @@ function onlineCheck(f){
 function simHash(){let h=2166136261;for(const f of M.f)for(const v of [f.x,f.y,f.vx,f.vy,f.pct,f.stocks,f.stun,f.jumps])h=Math.imul(h^(Math.round(v*256)|0),16777619);return h>>>0}
 function onlineHostStart(){
  if(!ONL.peer||ONL.role!=='host'||!ONL.oppDef)return;
- const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*STAGES.length|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:clamp(Math.ceil(ONL.rtt/2/16.7)+2,3,12)};
+ const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*STAGES.length|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:ONL.rtt<70?2:ONL.rtt<130?3:ONL.rtt<200?4:5};
  onSend({k:'start',...su});startOnline(su);
 }
 function onlineHostRestart(){const su={...ONL.setup,seed:(Math.random()*4294967295)>>>0};onSend({k:'start',...su});startOnline(su)}
@@ -1846,6 +1847,7 @@ function onlineRematch(){
 function startOnline(su){
  wake();document.activeElement?.blur();
  ONL.setup=su;ONL.my=ONL.role==='host'?0:1;ONL.D=su.D;ONL.F=0;ONL.inp={};ONL.hs={};ONL.rh={};ONL.desync=false;ONL.myRq=ONL.oppRq=false;ONL.stall=0;ONL.reported=false;ONL.rated=null;
+ Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:14,rollbacks:0});
  for(let f=0;f<ONL.D;f++)ONL.inp[f]=[0,0];
  newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);simSeed(su.seed);
  ONL.match=true;down.clear();tapped.clear();releaseTouch();
@@ -1853,26 +1855,66 @@ function startOnline(su){
  cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(loop);
  if(mobile)scrollTo(0,0);else $('#arena').scrollIntoView({block:'nearest'});
 }
+/* ----- rollback netcode: predict the opponent's input, resimulate when the real one differs ----- */
+const STATIC=new WeakSet();
+function markStatic(x){if(!x||typeof x!=='object'||STATIC.has(x))return;STATIC.add(x);for(const k in x)markStatic(x[k])}
+markStatic(KITS);markStatic(STAGES);markStatic(WEAPONS);markStatic(BUILDS);
+function cl(v,seen){
+ if(v===null||typeof v!=='object'||STATIC.has(v))return v;
+ let c=seen.get(v);if(c)return c;
+ if(Array.isArray(v)){c=new Array(v.length);seen.set(v,c);for(let i=0;i<v.length;i++)c[i]=cl(v[i],seen);return c}
+ c={};seen.set(v,c);for(const k in v)c[k]=cl(v[k],seen);return c;
+}
+function snapState(){const fx=M.fx,cam=M.cam;M.fx=null;M.cam=null;const s={M:cl(M,new Map()),rs:simState};M.fx=fx;M.cam=cam;return s}
+function restoreState(s){const fx=M.fx,cam=M.cam;M=cl(s.M,new Map());M.fx=fx;M.cam=cam;simState=s.rs}
+function advanceC(){
+ let n=ONL.C+1,e;
+ while((e=ONL.inp[n])&&e[0]!==undefined&&e[1]!==undefined){ONL.C=n;n++}
+ for(const k of Object.keys(ONL.snaps))if(+k<ONL.C-1)delete ONL.snaps[k];
+ for(const k of Object.keys(ONL.used))if(+k<ONL.C-8)delete ONL.used[k];
+ for(const k of Object.keys(ONL.inp))if(+k<ONL.C-8)delete ONL.inp[k];
+}
+function simFrame(F){
+ const e=ONL.inp[F],rem=1-ONL.my;let r=e[rem];
+ if(r===undefined){r=ONL.lastRem;ONL.snaps[F]=snapState()}
+ ONL.used[F]=r;
+ const v=[0,0];v[ONL.my]=e[ONL.my];v[rem]=r;
+ M.f[0].in=decIn(v[0]);M.f[1].in=decIn(v[1]);
+ stepSim();
+ if(F%120===119)ONL.hsRaw[F]=simHash();
+}
+function doRollback(){
+ const s=ONL.rb;ONL.rb=null;ONL.overF=null;
+ const sn=ONL.snaps[s];
+ if(!sn){ONL.desync=true;overlay('OUT OF SYNC',[['Back to lobby',toMenu]]);return}
+ const fxKeep=M.fx.map(p=>({...p}));
+ RESIM=true;
+ try{restoreState(sn);M.fx=[];for(let f=s;f<ONL.F;f++)simFrame(f)}finally{RESIM=false}
+ M.fx=fxKeep;ONL.rollbacks++;
+}
 function onlineTick(){
  const dt=1000/60,note=$('#netNote');
+ if(ONL.rb!==null&&!ONL.fin)doRollback();
+ advanceC();
  while(acc>=dt){
   if(ONL.desync){acc=0;break}
-  if(M.over){acc-=dt;stepSim();
-   if(!ONL.reported){ONL.reported=true;onRaw({t:'result',w:M.over==='Draw'?-1:M.f.indexOf(M.over)})}
-   continue}
-  const e=ONL.inp[ONL.F];
-  if(!e||e[0]===undefined||e[1]===undefined){ONL.stall++;acc=Math.min(acc,dt*8);break}
+  if(ONL.fin){acc-=dt;stepSim();continue}
+  if(ONL.F-ONL.C>ONL.MAXR){ONL.stall++;acc=Math.min(acc,dt*8);break}
   ONL.stall=0;acc-=dt;
-  M.f[0].in=decIn(e[0]);M.f[1].in=decIn(e[1]);
-  const frozen=M.stop>0;stepSim();
-  const F=ONL.F++;
-  if(F%120===119){ONL.hs[F]=simHash();onSend({k:'cs',f:F,h:ONL.hs[F]});onlineCheck(F)}
-  delete ONL.inp[F-4];
+  const frozen=M.stop>0,F=ONL.F++;
+  simFrame(F);
   const b=encIn(readInput(0)),T=F+ONL.D,s=ONL.inp[T]||(ONL.inp[T]=[undefined,undefined]);
   s[ONL.my]=b;onSend({k:'in',f:T,b});
   if(!frozen){tapped.clear();touched.clear()}
+  advanceC();
  }
- if(note){const w=ONL.stall>20&&!M.over;note.hidden=!ONL.match;note.textContent=w?'Waiting for opponent…':(ONL.rtt?`${Math.round(ONL.rtt)} ms ping · ${ONL.D} frame delay`:'')}
+ if(!M.over)ONL.overF=null;else if(ONL.overF===null)ONL.overF=ONL.F-1;
+ if(!ONL.fin&&M.over&&ONL.C>=ONL.overF){
+  ONL.fin=true;showOver();
+  if(!ONL.reported){ONL.reported=true;onRaw({t:'result',w:M.over==='Draw'?-1:M.f.indexOf(M.over)})}
+ }
+ for(const k of Object.keys(ONL.hsRaw)){const f=+k;if(f<=ONL.C){const h=ONL.hsRaw[k];delete ONL.hsRaw[k];ONL.hs[f]=h;onSend({k:'cs',f,h});onlineCheck(f)}}
+ if(note){const w=ONL.stall>20&&!M.over;note.hidden=!ONL.match;note.textContent=w?'Waiting for opponent…':(ONL.rtt?`${Math.round(ONL.rtt)} ms ping`:'')}
 }
 function onlineOppGone(){ONL.match=false;overlay('OPPONENT LEFT',[['Back to lobby',toMenu]])}
 function onlineStopMatch(){
