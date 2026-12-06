@@ -1848,7 +1848,7 @@ function onPeerMsg(d){
   case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;break}
   case 'start':{if(ONL.role!=='guest'||ONL.match&&!M.over)break;const a=cleanDef(d.defs?.[0]),b=cleanDef(d.defs?.[1]);
    if(!a||!b||!(d.stage>=0&&d.stage<STAGES.length))break;
-   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,6)});break}
+   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,8)});break}
   case 'in':if(ONL.match){const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
    if(d.f<ONL.F&&ONL.used[d.f]!==undefined&&ONL.used[d.f]!==v)ONL.rb=ONL.rb===null?d.f:Math.min(ONL.rb,d.f)}break;
   case 'cs':if(ONL.match){ONL.rh[d.f]=d.h;onlineCheck(d.f)}break;
@@ -1870,7 +1870,7 @@ function onlineCheck(f){
 function simHash(){let h=2166136261;for(const f of M.f)for(const v of [f.x,f.y,f.vx,f.vy,f.pct,f.stocks,f.stun,f.jumps])h=Math.imul(h^(Math.round(v*256)|0),16777619);return h>>>0}
 function onlineHostStart(){
  if(!ONL.peer||ONL.role!=='host'||!ONL.oppDef)return;
- const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*STAGES.length|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:ONL.rtt<70?2:ONL.rtt<130?3:ONL.rtt<200?4:5};
+ const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*STAGES.length|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:Math.max(2,Math.min(8,Math.round(ONL.rtt/2/13.9*.7)+1))};
  onSend({k:'start',...su});startOnline(su);
 }
 function onlineHostRestart(){const su={...ONL.setup,seed:(Math.random()*4294967295)>>>0};onSend({k:'start',...su});startOnline(su)}
@@ -1882,7 +1882,7 @@ function onlineRematch(){
 function startOnline(su){
  wake();document.activeElement?.blur();
  ONL.setup=su;ONL.my=ONL.role==='host'?0:1;ONL.D=su.D;ONL.F=0;ONL.inp={};ONL.hs={};ONL.rh={};ONL.desync=false;ONL.myRq=ONL.oppRq=false;ONL.stall=0;ONL.reported=false;ONL.rated=null;
- Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:14,rollbacks:0});
+ Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:26,rollbacks:0});
  for(let f=0;f<ONL.D;f++)ONL.inp[f]=[0,0];
  newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);simSeed(su.seed);
  ONL.match=true;down.clear();tapped.clear();releaseTouch();
