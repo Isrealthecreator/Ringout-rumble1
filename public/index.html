@@ -1642,8 +1642,8 @@ function animate(f,frozenHit){
   const q=C[j-1],dx=p.x-q.x,dy=p.y-q.y,n=Math.hypot(dx,dy)||1;p.x=q.x+dx/n*8*s;p.y=q.y+dy/n*8*s}
 }
 
-/* ---------- hit effects: launch streaks, element debris, comic pops, camera kick ---------- */
-const POPS=['POW','BAM','WHAM','CRACK','BOOM','SMASH'],HOLDFX={impact:1,streak:1,pop:1};
+/* ---------- hit effects: launch streaks, element debris, impact flash, camera kick ---------- */
+const HOLDFX={impact:1,streak:1};
 function hitFx(att,def,info,kb,cx,cy){
  const hv=info.heavy,col=att.kit.color,el=elOf(att),m=hv?1.7:1,a=Math.atan2(def.vy,def.vx);
  const n=hv?7:3;
@@ -1660,7 +1660,6 @@ function hitFx(att,def,info,kb,cx,cy){
   case 'solar':for(let i=0;i<8;i++)M.fx.push({kind:'streak',x:cx,y:cy,vx:0,vy:0,ang:i*Math.PI/4+rnd(-.1,.1),len:rnd(50,90)*m,w:3,life:10,max:10,col:i%2?'#fff':'#ffe08a',out:1});break;
   case 'nature':deb('leaf',Math.round(7*m),['#6cd45a','#a6e86a','#3f9e3a'],6,8);break;
   default:deb('spark',Math.round(6*m),[col,'#fff'],10,4)}
- if(hv||kb>13){M.fx.push({kind:'pop',x:cx+rnd(-18,18),y:cy-40,vx:0,vy:-.5,life:26,max:26,col:'#fff',rim:col,text:POPS[(M.frame+def.i)%POPS.length],rot:rnd(-.22,.22)})}
  // camera kick toward the launch direction
  const k=(hv?1.5:.45)*Math.min(kb,24);M.nx=clamp(M.nx+Math.cos(a)*k,-40,40);M.ny=clamp(M.ny+Math.sin(a)*k,-30,30);
 }
@@ -1678,13 +1677,11 @@ function drawSolidFx(p,k){
  if(p.kind==='dust'){g.globalAlpha=k*.55;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.size*(1.6-k),0,7);g.fill()}
  else if(p.kind==='smoke'){g.globalAlpha=k*.6;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.size*(1.9-k),0,7);g.fill()}
  else if(p.kind==='text'){g.globalAlpha=Math.min(1,k*3);g.font='22px Bungee,Impact,sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#120e28';g.strokeText(p.text,p.x,p.y);g.fillStyle=p.col;g.fillText(p.text,p.x,p.y)}
- else if(p.kind==='pop'){const s=Math.min(1.3,.45+(1-k)*5)*(k<.25?k*4:1);g.translate(p.x,p.y);g.rotate(p.rot);g.scale(s,s);g.font='44px Bungee,Impact,sans-serif';g.textAlign='center';g.lineJoin='round';
-  g.lineWidth=11;g.strokeStyle='#120e28';g.strokeText(p.text,0,0);g.lineWidth=5;g.strokeStyle=p.rim;g.strokeText(p.text,0,0);g.fillStyle=p.col;g.fillText(p.text,0,0)}
  else if(p.kind==='chip'){g.globalAlpha=Math.min(1,k*2);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.col;g.strokeStyle='#120e28';g.lineWidth=1.5;g.fillRect(-p.size/2,-p.size/2,p.size,p.size*.8);g.strokeRect(-p.size/2,-p.size/2,p.size,p.size*.8)}
  else if(p.kind==='shard'){g.globalAlpha=Math.min(1,k*2);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.col;g.strokeStyle='#4a86b8';g.lineWidth=1.2;g.beginPath();g.moveTo(0,-p.size*1.3);g.lineTo(p.size*.55,0);g.lineTo(0,p.size*1.3);g.lineTo(-p.size*.55,0);g.closePath();g.fill();g.stroke()}
  else if(p.kind==='leaf'){g.globalAlpha=Math.min(1,k*2);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.col;g.beginPath();g.ellipse(0,0,p.size,p.size*.45,0,0,7);g.fill();g.strokeStyle='#1d5a24';g.lineWidth=1;g.beginPath();g.moveTo(-p.size,0);g.lineTo(p.size,0);g.stroke()}
 }
-const SOLIDFX={dust:1,smoke:1,text:1,pop:1,chip:1,shard:1,leaf:1};
+const SOLIDFX={dust:1,smoke:1,text:1,chip:1,shard:1,leaf:1};
 /* ---------- rendering 2.0 ---------- */
 const cv=$('#game'),g=cv.getContext('2d');
 let Q=1,qCap=null,alpha=1;
@@ -1777,7 +1774,7 @@ function drawFx(p){
   if(p.kind==='ring'){g.lineWidth=10*k+1;g.beginPath();g.arc(p.x,p.y,p.r*easeOut(1-k)+6,0,7);g.stroke()}
   if(p.kind==='zap'&&p.life%3)zigzag(p.x,p.y,p.x+rnd(-50,50),p.y+rnd(-50,50),p.col,5);
   if(p.kind==='streak'){g.translate(p.x,p.y);g.rotate(p.ang+(p.out?0:Math.PI));const L=p.len*(1-k*.35),w=p.w*k;g.globalAlpha=Math.min(1,k*1.6);poly([[p.out?10:0,-w],[L,0],[p.out?10:0,w]],p.col)}
-  if(p.kind==='impact'){g.translate(p.x,p.y);g.rotate(p.rot);const r=p.r*(1.25-k*.5);for(const [c,m] of [[p.col,1],['#fff',.55]]){g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=(i%2?.22:i%4?.65:1)*r*m;g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}g.fillStyle=c;g.fill()}}
+  if(p.kind==='impact')glow(p.x,p.y,p.r*(1.1-k*.4),p.col,Math.min(1,k*1.5));   // soft round flash where the hit lands
   if(p.kind==='beam'){const len=p.len,h=44*k+4,x=p.dir>0?p.x:p.x-len;g.globalAlpha=.5*k;g.fillRect(x,p.y-h/2,len,h);g.globalAlpha=k;g.fillStyle='#fff';g.fillRect(x,p.y-h/6,len,h/3);glow(p.x,p.y,34*k+8,p.col)}
   if(p.kind==='ko'){const a=Math.atan2(360-p.y,640-p.x);g.translate(p.x,p.y);g.rotate(a);for(const [w,c] of [[130,p.col],[60,'#fff']]){const q=w*k;poly([[0,-q],[900,0],[0,q]],c)}}
  }
