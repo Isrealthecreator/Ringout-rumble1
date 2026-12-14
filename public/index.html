@@ -1642,7 +1642,7 @@ function animate(f,frozenHit){
   const q=C[j-1],dx=p.x-q.x,dy=p.y-q.y,n=Math.hypot(dx,dy)||1;p.x=q.x+dx/n*8*s;p.y=q.y+dy/n*8*s}
 }
 
-/* ---------- hit effects: launch streaks, element debris, impact flash, camera kick ---------- */
+/* ---------- hit effects: launch streaks, element debris, spiky impact star, camera kick ---------- */
 const HOLDFX={impact:1,streak:1};
 function hitFx(att,def,info,kb,cx,cy){
  const hv=info.heavy,col=att.kit.color,el=elOf(att),m=hv?1.7:1,a=Math.atan2(def.vy,def.vx);
@@ -1774,7 +1774,7 @@ function drawFx(p){
   if(p.kind==='ring'){g.lineWidth=10*k+1;g.beginPath();g.arc(p.x,p.y,p.r*easeOut(1-k)+6,0,7);g.stroke()}
   if(p.kind==='zap'&&p.life%3)zigzag(p.x,p.y,p.x+rnd(-50,50),p.y+rnd(-50,50),p.col,5);
   if(p.kind==='streak'){g.translate(p.x,p.y);g.rotate(p.ang+(p.out?0:Math.PI));const L=p.len*(1-k*.35),w=p.w*k;g.globalAlpha=Math.min(1,k*1.6);poly([[p.out?10:0,-w],[L,0],[p.out?10:0,w]],p.col)}
-  if(p.kind==='impact')glow(p.x,p.y,p.r*(1.1-k*.4),p.col,Math.min(1,k*1.5));   // soft round flash where the hit lands
+  if(p.kind==='impact'){g.translate(p.x,p.y);g.rotate(p.rot);const r=p.r*(1.25-k*.5);for(const [c,m] of [[p.col,1],['#fff',.55]]){g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=(i%2?.22:i%4?.65:1)*r*m;g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}g.fillStyle=c;g.fill()}}
   if(p.kind==='beam'){const len=p.len,h=44*k+4,x=p.dir>0?p.x:p.x-len;g.globalAlpha=.5*k;g.fillRect(x,p.y-h/2,len,h);g.globalAlpha=k;g.fillStyle='#fff';g.fillRect(x,p.y-h/6,len,h/3);glow(p.x,p.y,34*k+8,p.col)}
   if(p.kind==='ko'){const a=Math.atan2(360-p.y,640-p.x);g.translate(p.x,p.y);g.rotate(a);for(const [w,c] of [[130,p.col],[60,'#fff']]){const q=w*k;poly([[0,-q],[900,0],[0,q]],c)}}
  }
