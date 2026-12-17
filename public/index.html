@@ -67,6 +67,11 @@ label{display:block;font-size:13px;color:var(--mute)}
 .mbtn svg{grid-row:1/3;width:40px;height:40px;stroke:var(--c,var(--gold));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mbtn b{font:400 clamp(15px,1.8vw,21px) var(--display);letter-spacing:.05em}
 .mbtn small{color:var(--mute);font-size:12px}
+.mbtn.now{position:relative;--c:var(--gold);background:linear-gradient(90deg,#ffd45a,#ff9f1c);color:#2a1500;border-color:#fff1a8}
+.mbtn.now b{font-size:clamp(17px,2.2vw,26px)}.mbtn.now small{color:#4a2a00}
+.mbtn.now svg{stroke:#2a1500;fill:#2a1500}
+.mbtn.now::after{content:"";position:absolute;inset:-3px;border-radius:17px;border:2px solid var(--gold);opacity:0;pointer-events:none;animation:nowRing 2.4s ease-out infinite}
+@keyframes nowRing{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.07)}}
 .mbtn:hover:not(:disabled){transform:translateX(8px);border-color:var(--c,var(--gold));box-shadow:0 0 22px color-mix(in srgb,var(--c,var(--gold)) 50%,transparent)}
 .homefoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .homefoot button{position:relative}
@@ -233,7 +238,7 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
 }
 @media (max-height:520px){.slot{grid-template-columns:44px minmax(0,1fr);padding:5px 7px;gap:2px 8px}.slot canvas{width:44px;height:44px}.slot .ss{display:none}#grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}.screenhead h2{font-size:14px}.wrap{padding-top:8px}}
 @media (max-height:620px){.logo .l1{font-size:42px}.logo .l2{font-size:30px}.mbtn small{display:none}.mbtn{padding:6px 14px}}
-@media (prefers-reduced-motion:reduce){.aurora,.snow,.lights{animation:none}.tile,.map,.mbtn{transition:none}}
+@media (prefers-reduced-motion:reduce){.mbtn.now::after{animation:none}.aurora,.snow,.lights{animation:none}.tile,.map,.mbtn{transition:none}}
 </style>
 
 <div class="aurora"></div><div class="snow"></div><div class="lights"></div>
@@ -245,6 +250,7 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
     <div class="homeL">
       <div class="logo"><span class="l1">RINGOUT</span><span class="l2">RUMBLE</span><span class="ver">2.0</span></div>
       <nav id="mode" aria-label="Game modes">
+        <button class="mbtn now" data-v="now" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M14 9l17 11-17 11z"/></svg><b>Play now</b><small>One tap: you vs a CPU on a random map</small></button>
         <button class="mbtn" data-v="cpu" style="--c:var(--p1)" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M8 32 28 8M32 32 12 8M28 8l4-1-1 4M12 8 8 7l1 4"/><circle cx="20" cy="20" r="2"/></svg><b>Vs CPU</b><small>Fight the computer, three levels</small></button>
         <button class="mbtn" data-v="2p" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="13" r="5"/><circle cx="28" cy="13" r="5"/><path d="M4 32c0-6 4-10 8-10s8 4 8 10M20 32c0-6 4-10 8-10s8 4 8 10"/></svg><b>2 Players</b><small>Same screen, keyboard or pads</small></button>
         <button class="mbtn" data-v="ffa" style="--c:var(--p3)" aria-pressed="false"><svg viewBox="0 0 40 40"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></svg><b>Free-for-all</b><small>Up to 4 fighters, last one standing</small></button>
@@ -271,7 +277,7 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
       <div class="onrow">
         <button id="onQuick">Ranked match</button><button id="onCreate">Create room</button>
         <input id="onCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="onJoin">Join</button>
-        <button id="onLeave" hidden>Leave room</button>
+        <button id="onLeave" hidden>Leave room</button><button id="onCpu" hidden>Fight a CPU instead</button>
       </div>
       <p id="onRoom" hidden>Room code <b id="onRoomCode"></b>. Share it with your friend. Rooms are friendly matches and do not change rank.</p>
     </div>
@@ -2191,12 +2197,12 @@ function refreshHome(){
  const xm=$('#xmasBtn');xm.hidden=!(new Date().getMonth()===11||SET.theme==='xmas');xm.textContent=SET.theme==='xmas'?'Christmas: on':'Christmas';xm.setAttribute('aria-pressed',SET.theme==='xmas');
  for(const m of $('#mode').children)m.disabled=mobile&&m.dataset.v==='2p';
 }
-function setMode(v){
+function setMode(v,stay){
  mode=v;active=0;fixSlots();onlineMode(v==='online');if(v!=='online')loadStocks();
  for(const b of $('#mode').children)b.setAttribute('aria-pressed',b.dataset.v===v);
- if(v!=='online')show('legends');
+ if(v!=='online'&&!stay)show('legends');
 }
-$('#mode').onclick=e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;setMode(bt.dataset.v)};
+$('#mode').onclick=e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;if(bt.dataset.v==='now'){playNow();return}setMode(bt.dataset.v)};
 $('#openChallenges').onclick=()=>show('challenges');$('#openLocker').onclick=()=>show('locker');$('#openSettings').onclick=()=>show('settings');
 $('#openControls').onclick=()=>{rebinding=null;drawKeys();show('controls')};
 $('#coinPill').onclick=()=>show('locker');
@@ -2641,6 +2647,43 @@ function start(){
  if(M.train&&SET.tips&&!TUT.done)tutStart();else tutStop();
 }
 $('#fight').onclick=()=>{if(mode==='online'){onlineHostStart();return}rebinding=null;lastSetup=buildSetup();saveSlots();start()};
+
+/* ---------- PLAY NOW: one tap from the home screen into a fight ----------
+   You keep the legend you last picked, the opponent and the map are random. Your very first match is easier and shorter
+   (Easy CPU, 2 stocks) and shows the controls for a few seconds. Nothing here is saved over your own CPU level or stocks. */
+function playNow(){
+ setMode('cpu',true);
+ const first=!PROG.stats.matches,pool=roster().map(d=>d.name).filter(n=>n!==slots[0].n);
+ slots[1].n=pool[Math.floor(Math.random()*pool.length)];
+ stageSel=Math.floor(Math.random()*STAGES.length);
+ rebinding=null;const su=buildSetup();
+ if(first){su.levels[1]=0;su.stocks=2}
+ lastSetup=su;saveSlots();start();
+ const n=store.get('rr-hint',0);if(SET.tips&&n<2){store.set('rr-hint',n+1);controlsHint()}
+}
+function controlsHint(){
+ const match=M;if(!match)return;
+ const touch=mobile||(match.f[0].dev||'')==='touch';
+ const html=touch?'Stick to move &middot; <b>Jump</b> &middot; <b>Light</b> tap &middot; <b>Heavy</b> hold and release &middot; <b>Dash</b>'
+  :`<b>${esc(ctl('l'))}</b> <b>${esc(ctl('r'))}</b> move &middot; <b>${esc(ctl('jump'))}</b> jump &middot; <b>${esc(ctl('atk'))}</b> light &middot; hold <b>${esc(ctl('spc'))}</b> heavy &middot; <b>${esc(ctl('shd'))}</b> dodge`;
+ tutShow(html);setTimeout(()=>{if(M===match&&TUT.txt===html)tutShow('')},10000);
+}
+
+/* ---------- sharing a result ---------- */
+const HOME_URL='https://ringout-rumble.onrender.com/';   // the public address people can type; used when the game runs somewhere else (itch.io, localhost)
+function shareLine(){
+ const w=M.over;
+ if(w==='Draw')return 'My Ringout Rumble match ended in a draw!';
+ const mine=ONL.match?M.f[ONL.my]:null,rk=ONL.match&&ONL.ranked?'ranked ':'';
+ if(mine)return w===mine?`I just won a ${rk}match as ${mine.def.name} in Ringout Rumble!`:`I just played ${rk}Ringout Rumble online as ${mine.def.name}.`;
+ return w.cpu?'A CPU just beat me in Ringout Rumble. Think you can do better?':`I just won as ${w.def.name} in Ringout Rumble!`;
+}
+async function shareResult(){
+ const here=/^https?:$/.test(location.protocol)&&!/(^|\.)(itch\.io|itch\.zone)$/.test(location.hostname)&&!/^(localhost|127\.)/.test(location.hostname);
+ const url=here?location.origin+location.pathname:HOME_URL,text=shareLine()+' A free platform fighter in your browser. Come beat me:';
+ try{if(navigator.share){await navigator.share({title:'Ringout Rumble',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text+' '+url);toast('Copied. Paste it to a friend.')}catch(e){toast('Share this link: '+url)}
+}
 function toMenu(to){
  if(ONL.match)onlineStopMatch();
  cancelAnimationFrame(raf);M=null;tutStop();document.body.classList.remove('playing');AUD.pauseMusic(false);
@@ -2699,9 +2742,9 @@ function showOver(){
  AUD.sfx(w==='Draw'?'draw':youWin?'win':'lose');AUD.duck(1.6,.6);
  setTimeout(()=>{
   if(M!==match)return;
-  const rec=recordMatch({level:slots[1].lv,ranked:!!(ONL.match&&ONL.ranked),cpuOnly:mode==='cpu'&&!ONL.match,mult:mode==='2p'?.5:1});
+  const rec=recordMatch({level:lastSetup&&lastSetup.levels&&!ONL.match?lastSetup.levels[1]:slots[1].lv,ranked:!!(ONL.match&&ONL.ranked),cpuOnly:mode==='cpu'&&!ONL.match,mult:mode==='2p'?.5:1});
   const t=w==='Draw'?'DRAW!':ONL.match?(w===M.f[ONL.my]?'YOU WIN!':'YOU LOSE'):`${w.def.name.toUpperCase()} WINS!`;
-  overlay(t,ONL.match?[['Rematch',onlineRematch],['Back to lobby',toMenu]]:[['Rematch',start],['Change legends',()=>toMenu('legends')],['Main menu',()=>toMenu('home')]],resultsNode(rec));
+  overlay(t,ONL.match?[['Rematch',onlineRematch],['Back to lobby',toMenu],['Share',shareResult]]:[['Rematch',start],['Change legends',()=>toMenu('legends')],['Main menu',()=>toMenu('home')],['Share',shareResult]],resultsNode(rec));
   if(ONL.match)ratedNote();AUD.music.play('results');
  },1600);
 }
@@ -2838,8 +2881,11 @@ async function showBoard(){
 }
 
 /* ----- lobby state ----- */
+let onQT=0;
+const queueClear=()=>{clearTimeout(onQT);ONL.q=ONL.qLong=false};
 function onlineUI(){
  const inRoom=!!ONL.role;
+ $('#onCpu').hidden=!(ONL.q&&ONL.qLong);
  $('#onRoom').hidden=!ONL.code||ONL.ranked;$('#onRoomCode').textContent=ONL.code;
  $('#onLeave').hidden=!inRoom;
  for(const id of ['onQuick','onCreate','onJoin','onCode'])$('#'+id).disabled=inRoom;
@@ -2879,22 +2925,23 @@ function openSocket(url){
  const to=setTimeout(()=>{if(!opened){ws.onclose=null;try{ws.close()}catch(e){}ONL.ws=null;if(++onTries<4)openSocket(url);else{onStatus('Could not reach the server. Try again in a moment.');onPending=[]}}},15000);
  ws.onopen=()=>{opened=true;clearTimeout(to);ws.send(JSON.stringify({t:'auth',token:ONL.token}));clearInterval(onHB);onHB=setInterval(()=>onRaw({t:'hb'}),20000)};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onServerMsg(m)};
- ws.onclose=()=>{clearTimeout(to);if(!opened&&ONL.ws===ws)return;if(ONL.ws!==ws)return;ONL.ws=null;ONL.state='off';ONL.peer=false;ONL.role=null;ONL.code='';ONL.ranked=false;clearInterval(onHB);clearInterval(onPing);
+ ws.onclose=()=>{clearTimeout(to);if(!opened&&ONL.ws===ws)return;if(ONL.ws!==ws)return;queueClear();ONL.ws=null;ONL.state='off';ONL.peer=false;ONL.role=null;ONL.code='';ONL.ranked=false;clearInterval(onHB);clearInterval(onPing);
   if(ONL.match){ONL.match=false;overlay('DISCONNECTED',[['Back to lobby',toMenu]])}
   if(ONL.on){ONL.oppDef=null;onStatus('Disconnected from the server.');onlineUI();refresh()}};
 }
 function onlineDisconnect(){
- clearInterval(onHB);clearInterval(onPing);onPending=[];
+ clearInterval(onHB);clearInterval(onPing);onPending=[];queueClear();
  if(ONL.ws){const w=ONL.ws;ONL.ws=null;w.onclose=null;try{w.close()}catch(e){}}
  Object.assign(ONL,{state:'off',role:null,code:'',peer:false,match:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false,sentPick:''});
 }
 function onServerMsg(m){
  switch(m.t){
   case 'authed':ONL.state='authed';setUser(cleanUser(m.user));onStatus('Connected.');{const q=onPending;onPending=[];q.forEach(f=>f())}break;
-  case 'joined':ONL.role=m.role;ONL.code=m.code;ONL.ranked=!!m.ranked;ONL.peer=false;ONL.oppDef=null;ONL.oppUser=null;ONL.sentPick='';ONL.myReady=ONL.oppReady=false;
+  case 'joined':queueClear();ONL.role=m.role;ONL.code=m.code;ONL.ranked=!!m.ranked;ONL.peer=false;ONL.oppDef=null;ONL.oppUser=null;ONL.sentPick='';ONL.myReady=ONL.oppReady=false;
    if(!ONL.ranked)onStatus(m.role==='host'?`Room ${m.code} is open. Waiting for a friend…`:`Joined room ${m.code}.`);break;
-  case 'queued':onStatus('Searching for a ranked opponent…');break;
-  case 'peer':ONL.peer=true;ONL.oppDef=null;ONL.oppUser=cleanUser(m.user);ONL.ranked=!!m.ranked;ONL.sentPick='';ONL.rtt=0;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);
+  case 'queued':queueClear();ONL.q=true;onStatus('Searching for a ranked opponent…');
+   onQT=setTimeout(()=>{if(ONL.q&&!ONL.peer){ONL.qLong=true;onStatus('No opponent yet. Keep waiting, or fight a CPU while ranked is quiet.');onlineUI()}},10000);break;
+  case 'peer':queueClear();ONL.peer=true;ONL.oppDef=null;ONL.oppUser=cleanUser(m.user);ONL.ranked=!!m.ranked;ONL.sentPick='';ONL.rtt=0;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);
    onPing=setInterval(()=>onSend({k:'ping',t:performance.now()}),1500);onSend({k:'ping',t:performance.now()});
    onStatus(ONL.ranked?`Ranked match vs ${ONL.oppUser?.name}. Pick your legend, then press Ready.`:(ONL.role==='host'?'Friend connected. Pick your legend, then choose a map.':'Connected. Pick your legend. The host picks the map.'));break;
   case 'peerleft':ONL.peer=false;ONL.oppDef=null;ONL.oppUser=null;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);ONL.sentPick='';
@@ -2902,7 +2949,7 @@ function onServerMsg(m){
    if(ONL.match)onlineOppGone();
    onStatus(m.closed?'The host left the room.':'Your opponent left. The room is still open.');break;
   case 'rated':onRated(m);break;
-  case 'err':onStatus(m.m||'Server error.');
+  case 'err':queueClear();onStatus(m.m||'Server error.');
    if(m.auth){onlineDisconnect();if(/signed in somewhere/i.test(m.m||'')){ONL.user=null;setUser(null)}else{ONL.token='';store.set('rr-token','');ONL.user=null;setUser(null)}}break;
   case 'm':onPeerMsg(m.d||{});break;
  }
@@ -3045,7 +3092,8 @@ $('#onQuick').onclick=()=>onlineConnect(()=>{onRaw({t:'quick'});onStatus('Search
 $('#onCreate').onclick=()=>onlineConnect(()=>onRaw({t:'create'}));
 $('#onJoin').onclick=()=>{const c=$('#onCode').value.trim().toUpperCase();if(c.length!==4){onStatus('Room codes have 4 letters.');return}onlineConnect(()=>onRaw({t:'join',code:c}))};
 $('#onCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#onJoin').click()});
-$('#onLeave').onclick=()=>{onRaw({t:'leave'});Object.assign(ONL,{role:null,code:'',peer:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false});clearInterval(onPing);onStatus('Left the room.');onlineUI();refresh()};
+$('#onCpu').onclick=()=>{toast('Matchmaking cancelled');playNow()};
+$('#onLeave').onclick=()=>{onRaw({t:'leave'});queueClear();Object.assign(ONL,{role:null,code:'',peer:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false});clearInterval(onPing);onStatus('Left the room.');onlineUI();refresh()};
 $('#onUrl').value=store.get('rr-server','');
 $('#onSave').onclick=()=>{const v=$('#onUrl').value.trim();store.set('rr-server',v);onlineDisconnect();onStatus(v?'Server saved.':'Using this site as the server.');onlineUI()};
 </script>
