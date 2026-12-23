@@ -1602,9 +1602,9 @@ function movePlatforms(){
 /* ---------- football: the same legends and attacks, one ball, two goals ----------
    M.ball marks a football match. Teams are fighter index % 2: team 0 (red) defends the left goal, team 1 (green) the right one.
    Nobody is knocked out: the pitch is walled, and every hit launches as if the target sat at FB.pct damage. */
-const FB={floor:560,l:12,r:1268,top:30,barY:410,lineL:100,lineR:1180,ballR:24,g:.42,max:30,pct:40,secs:90,golden:60};
+const FB={floor:560,l:12,r:1268,top:30,barY:440,lineL:100,lineR:1180,ballR:24,g:.42,max:27,pct:40,secs:90,golden:60};
 const PITCH={name:'Winter Stadium',theme:'pitch',sky:['#020807','#0a2a20','#3c1620'],ground:'#14432b',edge:'#f3efe2',
- plats:[[-400,560,2080,260,1],[12,410,88,12,0],[1180,410,88,12,0]]};
+ plats:[[-400,560,2080,260,1],[12,440,88,12,0],[1180,440,88,12,0]]};
 const TEAMNAME=['RED','GREEN'];
 const mates=(a,b)=>!!M.ball&&a.team===b.team;
 const teamCol=f=>PCOL[M.ball?f.team:f.i];
@@ -1670,7 +1670,7 @@ function footMelee(f,pow){
  if(m.pull)dir=-dir;
  f.ballHit=1;f.landed=true;
  strike(f,spd,m.a,dir,!!m.heavy);
- if(m.freeze){b.held=30;M.fx.push({kind:'text',x:b.x,y:b.y-40,vx:0,vy:-.6,life:30,max:30,col:'#cdf6ff',text:'FROZEN'})}
+ if(m.freeze){b.held=30;M.fx.push({kind:'text',x:b.x,y:b.y-40,vx:0,vy:-.6,life:30,max:27,col:'#cdf6ff',text:'FROZEN'})}
  if(m.heavy){f.hvHits++;if(!f.refund&&f.hcd>0){f.refund=true;f.hcd=Math.max(0,f.hcd-BAL.hcdRefund)}}
  f.hits++;
  if(m.bounce){f.vy=-11;f.jumps=Math.max(f.jumps,1)}
@@ -1812,6 +1812,8 @@ function thinkFoot(f){
  const face=()=>{h.l=h.r=false;h[d>0?'r':'l']=true};
  let tx=keeper?own+d*clamp(Math.abs(b.x-own)*.34,45,340):p.x-d*44;
  if(!ahead&&Math.abs(bx)<140){tx=b.x-d*95;if(Math.abs(bx)<95&&by>-70&&(f.ground||f.vy>-1)&&r()<[.4,.7,.92][lv])press('jump')}   // wrong side of the ball: hop over it
+ // a shot on our goal: get into the mouth of it and jump for high ones
+ if(lv>0){for(let n=8;n<=56;n+=8){const q=predictBall(n);if((d>0?q.x<own+22:q.x>own-22)&&q.y>FB.barY-24){tx=own+d*40;if(Math.abs(f.x-own)<150&&q.y<f.y-95&&(f.ground||(f.vy>-2&&f.jumps>0))&&r()<.8)press('jump');break}}}
  const dx=tx-f.x;
  if(Math.abs(dx)>16)h[dx>0?'r':'l']=true;
  if(Math.abs(dx)>240&&f.ground&&lv>0&&r()<.75)h.shd=true;
@@ -1888,7 +1890,7 @@ function drawBall(c){
  if(b.held>0){c.globalAlpha=.55;c.fillStyle='#bdefff';c.beginPath();c.arc(x,y,r+7,0,7);c.fill();c.globalAlpha=1}
 }
 function drawScore(){
- const y=46,time=M.golden?'GOLDEN':(t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)(Math.ceil(M.clock/72));
+ const y=mobile?58:46,time=M.golden?'GOLDEN':(t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)(Math.ceil(M.clock/72));
  poly([[432,y],[848,y],[828,y+66],[452,y+66]],'#06140eee');
  for(const [side,x0,x1] of [[0,432,562],[1,848,718]]){
   poly([[x0,y],[x1,y],[x1+(side?20:-20)*0,y+66],[x0+(side?-20:20),y+66]],side?'#14432bdd':'#6d1620dd');
@@ -2955,6 +2957,7 @@ function start(){
  cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(loop);
  scrollTo(0,0);
  if(M.train&&SET.tips&&!TUT.done)tutStart();else tutStop();
+ if(M.ball){const n=store.get('rr-fhint',0);if(SET.tips&&n<3){store.set('rr-fhint',n+1);const html='<b>Football:</b> hit the ball into the other goal with Light and Heavy attacks. Heavies launch it hard. Nobody gets knocked out.';tutShow(html);const match=M;setTimeout(()=>{if(M===match&&TUT.txt===html)tutShow('')},8000)}}
 }
 $('#fight').onclick=()=>{if(mode==='online'){onlineHostStart();return}rebinding=null;lastSetup=buildSetup();saveSlots();start()};
 
