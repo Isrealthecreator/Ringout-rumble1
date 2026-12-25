@@ -287,7 +287,7 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
     <div id="grid"></div>
     <aside id="detail"><canvas id="cvD" width="360" height="345"></canvas><div id="info"></div></aside>
     <div id="slots"></div>
-    <div class="legfoot"><label id="fmtRow" hidden>Format <select id="fmt" aria-label="Match format"><option value="1">1 vs 1</option><option value="2">2 vs 2</option></select></label><label>Stocks <select id="stocks" aria-label="Stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option><option>9</option></select></label><p id="legNote"></p><button class="big" id="toMaps">CHOOSE MAP</button></div>
+    <div class="legfoot"><label id="fmtRow" hidden>Format <select id="fmt" aria-label="Match format"><option value="1">1 vs 1</option><option value="2">2 vs 2</option></select></label><label id="spdRow" hidden>Speed <select id="spd" aria-label="Football game speed"><option value="70">Relaxed</option><option value="80" selected>Natural</option><option value="90">Brisk</option><option value="100">Arcade</option></select></label><label>Stocks <select id="stocks" aria-label="Stocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option><option>9</option></select></label><p id="legNote"></p><button class="big" id="toMaps">CHOOSE MAP</button></div>
   </section>
 
   <section id="mapScreen" hidden>
@@ -1420,7 +1420,7 @@ function stepFighter(f){
  }
  // short hop when jump is released early
  if(!f.cpu&&!i.jump&&pr.jump&&f.vy<-7&&!f.move&&!f.stun)f.vy*=.62;
- if(gravity){f.vy+=f.stun>0?.72:Math.abs(f.vy)<3&&!i.d&&!f.ground?GRAV*.6:GRAV;let max=f.stun>0?24:(i.d&&f.vy>0?21:15);if(f.wallT>5&&!f.stun&&!f.move&&!i.d)max=3.2;if(f.vy>max&&!(f.move&&f.move.dive))f.vy=max}
+ if(gravity){f.vy+=(f.stun>0?.72:Math.abs(f.vy)<3&&!i.d&&!f.ground?GRAV*.6:GRAV)*(M.ball?FB.fg:1);let max=f.stun>0?24:(i.d&&f.vy>0?21:15);if(f.wallT>5&&!f.stun&&!f.move&&!i.d)max=3.2;if(f.vy>max&&!(f.move&&f.move.dive))f.vy=max}
  f.downT=i.d&&!f.move?f.downT+1:0;
  if(f.ground&&!f.ground.solid&&f.downT>8){f.drop=14;f.ground=null;f.y+=2}
  const oy=f.y,ox=f.x,was=!!f.ground,fall=f.vy;f.x+=f.vx;f.y+=f.vy;f.ground=null;
@@ -1602,20 +1602,30 @@ function movePlatforms(){
 /* ---------- football: the same legends and attacks, one ball, two goals ----------
    M.ball marks a football match. Teams are fighter index % 2: team 0 (red) defends the left goal, team 1 (green) the right one.
    Nobody is knocked out: the pitch is walled, and every hit launches as if the target sat at FB.pct damage. */
-const FB={floor:560,l:12,r:1268,top:30,barY:440,lineL:100,lineR:1180,ballR:24,g:.42,max:27,pct:40,secs:90,golden:60};
+const FB={floor:560,l:12,r:1268,top:30,barY:420,lineL:100,lineR:1180,ballR:24,
+ g:.3,        // the ball's gravity per frame: much softer than the fighters'
+ ts:.8,       // football runs at 80% of the fight speed (the Speed option in the menu: 70, 80, 90 or 100%)
+ fg:.9,       // and the fighters fall a little softer here too
+ max:34,      // fastest possible launch
+ pct:40,secs:100,golden:60};
+let GOALT,BANT;
+function footSpeed(ts){FB.ts=ts;FB.sec=Math.round(72*ts);GOALT=Math.round(2.3*FB.sec);BANT=Math.round(2.2*FB.sec)}   // FB.sec: one real second counted in simulation frames
+footSpeed(FB.ts);
 const PITCH={name:'Winter Stadium',theme:'pitch',sky:['#020807','#0a2a20','#3c1620'],ground:'#14432b',edge:'#f3efe2',
- plats:[[-400,560,2080,260,1],[12,440,88,12,0],[1180,440,88,12,0]]};
+ plats:[]};
 const TEAMNAME=['RED','GREEN'];
 const mates=(a,b)=>!!M.ball&&a.team===b.team;
 const teamCol=f=>PCOL[M.ball?f.team:f.i];
 const KICKX=[[360,920],[200,1080]];   // [first player of each team, second player]
 
 function newFootMatch(o){
+ if(o.ts)footSpeed(o.ts);
  newMatchN({...o,stage:0,stocks:99});
+ PITCH.plats=[[-400,560,2080,260,1],[FB.l,FB.barY,88,12,0],[FB.lineR,FB.barY,88,12,0]];   // the platforms on top of the goals follow the crossbar
  M.stage=PITCH;M.plats=platsAt(PITCH,0);
- M.score=[0,0];M.clock=FB.secs*72;M.golden=false;M.goalT=0;M.endT=0;M.banner=null;M.kicks=0;
+ M.score=[0,0];M.clock=FB.secs*FB.sec;M.golden=false;M.goalT=0;M.endT=0;M.banner=null;M.kicks=0;
  for(const f of M.f){f.team=f.i%2;f.goals=0;f.ballHit=0}
- M.ball={x:640,y:230,px:640,py:230,vx:0,vy:0,r:FB.ballR,rot:0,hot:0,col:'#fff',last:-1,held:0,trail:[],bounce:0};
+ M.ball={x:640,y:230,px:640,py:230,vx:0,vy:0,r:FB.ballR,rot:0,w:0,sq:0,sqa:0,pct:0,hot:0,col:'#fff',last:-1,held:0,trail:[]};
  kickoff(-1);M.count=100;M.go=50;
 }
 // everyone back to their half; the ball drops from above the centre spot, drifting towards the side that just conceded
@@ -1627,7 +1637,7 @@ function kickoff(conceded){
    ground:{solid:true,x:-400,w:2080,i:0},combo:0,comboT:0,armor:0,buffT:0,poison:0,slow:0,counter:0,hist:[],cape:null,trail:[],ghosts:[],wallT:0,walls:0,dashWin:0,spawnT:0,airTouch:false});
  }
  const b=M.ball,dir=conceded<0?0:conceded?1:-1;
- Object.assign(b,{x:640,y:230,px:640,py:230,vx:dir*1.6,vy:0,hot:0,last:-1,held:0,trail:[]});
+ Object.assign(b,{x:640,y:230,px:640,py:230,vx:dir*1.6,vy:0,w:0,sq:0,sqa:0,pct:0,hot:0,last:-1,held:0,trail:[]});
  M.count=68;M.go=40;
 }
 
@@ -1642,34 +1652,66 @@ function footBounds(f){
  if(f.ground)f.airTouch=false;
 }
 
+/* ----- the ball: built like a legend with no defence -----
+   Every attack adds damage to it, and the more damage it has, the further the next hit sends it: the fight's own knockback formula.
+   What a hit puts into it comes from the attack itself (its k, g, d and angle), the legend's power, how heavy the body behind it is,
+   how hard it was charged, and how fast the hitter and the ball were already moving. Bodies shove it by weight and by speed. */
+const BALL={w:.55,dmg:.65,cap:150,decay:.02,drag:.0011,roll:.982};
+const fbulk=f=>f.st.weight*f.st.size;                         // .81 (Gust) ... 1.42 (Santa)
+const fmass=f=>1.9*Math.pow(fbulk(f),2.2);                    // how hard a legend is to push, ball = 1: about 1.2 ... 4.1
+const fpush=f=>1+(Math.pow(fbulk(f),1.4)-1)*.4;               // how much a legend's body puts behind a hit: about .9 ... 1.25
+
 /* ----- hitting the ball ----- */
 // angle in degrees as the fight moves use it: 0 = forward, 90 = straight up, negative = downwards
-function strike(f,spd,ang,dir,heavy,col){
- const b=M.ball;let a=ang*Math.PI/180;spd*=.84;
- if(ang>=75)spd*=.82;
- let vx=Math.cos(a)*spd*dir,vy=-Math.sin(a)*spd;
- if(b.y>FB.floor-b.r-14){if(vy>0)vy=-vy*.6;if(vy>-5)vy=-5}   // a ball on the grass always gets a little lift
- b.vx=vx+(f?f.vx*.3:0);b.vy=vy+(f?f.vy*.12:0);b.held=0;
- if(f){b.last=f.i;b.col=col||f.kit.color}
- if(heavy){b.hot=55;M.stop=Math.max(M.stop,6);M.shake=Math.max(M.shake,11);M.punch=Math.max(M.punch,.04)}else{b.hot=Math.min(b.hot,8);M.stop=Math.max(M.stop,2);M.shake=Math.max(M.shake,4)}
- const c=col||(f?f.kit.color:'#fff');
- spark(b.x,b.y,c,heavy?20:8,heavy?14:8);spark(b.x,b.y,'#fff',heavy?8:3,9);
- M.fx.push({kind:'impact',x:b.x,y:b.y,vx:0,vy:0,life:heavy?12:7,max:heavy?12:7,col:c,r:heavy?62:32,rot:rnd(0,7)});
- if(heavy)ring(b.x,b.y,c,110);
- sfx(heavy?'hit_h':'hit_l',b.x,{pow:clamp(spd/28,0,1)});
+// info is the attack's own d / k / g / a, f the one hitting it, o: {cy: height of the hitbox, proj: it was a projectile, vx: its speed, col}
+function strike(f,info,dir,o={}){
+ const b=M.ball,heavy=!!info.heavy;
+ if(heavy)info={...info,d:info.d*BAL.heavyD,k:info.k*BAL.heavyK,g:info.g*BAL.heavyG};
+ if(f&&f.buffT>0)info={...info,d:info.d*f.buffPow,k:info.k*(1+(f.buffPow-1)*.5)};
+ b.pct=Math.min(BALL.cap,b.pct+info.d*BALL.dmg);                 // damage first, like a legend
+ let kb=(info.k+info.g*b.pct/7.8)/BALL.w;
+ if(f&&!o.proj)kb*=fpush(f);                                     // a heavier body puts more behind it
+ let ang=info.a;
+ if(o.cy!=null)ang+=clamp((o.cy-b.y)/(b.r+26),-1,1)*9;           // caught low it lifts, caught high it is driven down
+ if(ang<0&&b.y>FB.floor-b.r-12)ang=-ang*.7;                      // a downward hit on the grass scoops it up
+ if(ang>=75)kb*=.9;
+ kb=Math.min(kb,FB.max);
+ const a=ang*Math.PI/180;
+ let vx=Math.cos(a)*kb*dir,vy=-Math.sin(a)*kb;
+ if(f&&!o.proj){vx+=f.vx*.3;vy+=f.vy*.12}                        // a running or jumping hitter adds a little of their own speed
+ if(o.proj)vx+=(o.vx||0)*.25;
+ if(b.vx*vx+b.vy*vy<0){vx-=b.vx*.14;vy-=b.vy*.1}                 // volley: a fast ball coming back at you goes back faster
+ if(b.y>FB.floor-b.r-12)vy=Math.min(vy,-1.8);
+ vy=Math.max(vy,-17);
+ const sp=Math.hypot(vx,vy);if(sp>FB.max){vx*=FB.max/sp;vy*=FB.max/sp}
+ b.vx=vx;b.vy=vy;b.held=0;
+ b.w=clamp(vx/b.r*.55+(o.cy!=null?clamp((b.y-o.cy)/40,-1,1)*.07*dir:0),-.45,.45);   // spin from where it was struck
+ if(f){b.last=f.i;b.col=teamCol(f)}
+ const c=o.col||(f?f.kit.color:'#fff'),big=heavy||sp>20,v=Math.hypot(vx,vy);
+ b.hot=heavy?40:10;
+ M.stop=Math.max(M.stop,clamp(Math.round(1+v*.2),2,heavy?9:5));
+ M.shake=Math.max(M.shake,2+v*.3);
+ if(big)M.punch=Math.max(M.punch,.02+v*.0016);
+ spark(b.x,b.y,c,big?10+(v*.5|0):6,6+v*.3);spark(b.x,b.y,'#fff',big?6:3,9);
+ M.fx.push({kind:'impact',x:b.x,y:b.y,vx:0,vy:0,life:big?12:7,max:big?12:7,col:c,r:22+v*1.9,rot:rnd(0,7)});
+ if(big)ring(b.x,b.y,c,60+v*3);
+ sfx(heavy?'hit_h':'hit_l',b.x,{pow:clamp(v/30,0,1)});
+ if(f)rumble(f,clamp(.12+v/45,.12,.75),Math.round(40+v*4));
+ if(v>=27)M.flash=Math.max(M.flash,3);
+ return v;
 }
 const ballRect=()=>rect(M.ball.x,M.ball.y,M.ball.r*2-6,M.ball.r*2-6);
 // called for a fighter whose attack is in its active frames
 function footMelee(f,pow){
  const m=f.move,b=M.ball;
- if(!m.box||f.ballHit||!overlap(moveBox(f),ballRect()))return;
- const st=f.stNow||f.st,buf=f.buffT>0?1+(f.buffPow-1)*.5:1;
- const k=m.k*(m.heavy?BAL.heavyK:1)*st.power*(1+(pow-1)*.7)*buf;
- const spd=m.heavy?14+k*1.3+(m.d||0)*.1:7+k*1.15;
+ if(!m.box||f.ballHit)return;
+ const box=moveBox(f);if(!overlap(box,ballRect()))return;
+ const st=f.stNow||f.st,fr=moveFrames(f),last=m.rehit&&f.mf+m.rehit>fr.su+fr.ac;   // the last hit of a multi-hit move lands harder
  let dir=['spin','slam','stomp','rise','upper'].includes(m.anim)||m.turn?(Math.sign(b.x-f.x)||f.face):f.face;
  if(m.pull)dir=-dir;
+ const info={d:m.d*st.power*pow,k:(last?m.k*1.5:m.k)*st.power*(1+(pow-1)*.7),g:(last?m.g*2:m.g)*st.power*pow,a:m.a,heavy:!!m.heavy};
  f.ballHit=1;f.landed=true;
- strike(f,spd,m.a,dir,!!m.heavy);
+ strike(f,info,dir,{cy:box.y+box.h/2});
  if(m.freeze){b.held=30;M.fx.push({kind:'text',x:b.x,y:b.y-40,vx:0,vy:-.6,life:30,max:27,col:'#cdf6ff',text:'FROZEN'})}
  if(m.heavy){f.hvHits++;if(!f.refund&&f.hcd>0){f.refund=true;f.hcd=Math.max(0,f.hcd-BAL.hcdRefund)}}
  f.hits++;
@@ -1687,15 +1729,14 @@ function footShots(){
   if(s.arm&&s.age<s.arm)continue;
   if(!s.d||!touching||M.frame<(s.ballT||0))continue;
   if(s.boom){s.life=0;boom(s,s.boom);continue}
-  const k=s.k*(s.heavy?BAL.heavyK:1),spd=(s.heavy?10:6)+k*1.3;
-  strike(s.own,spd,s.a,Math.sign(s.vx)||Math.sign(b.x-s.x)||s.own.face,!!s.heavy,s.col);
+  strike(s.own,{d:s.d,k:s.k,g:s.g,a:s.a,heavy:!!s.heavy},Math.sign(s.vx)||Math.sign(b.x-s.x)||s.own.face,{proj:true,vx:s.vx,col:s.col,cy:s.y});
   s.ballT=M.frame+(s.rehit||26);s.own.landed=true;s.own.hits++;if(s.heavy)s.own.hvHits++;
   if(s.kind==='mine'){s.life=0;ring(s.x,s.y,s.col,130);spark(s.x,s.y,'#ffd27a',30,14)}
   else if(s.once||['crescent','shards','kunai'].includes(s.kind))s.life=0;
  }
  M.shots=M.shots.filter(s=>s.life>0);
 }
-// the ball against a fighter's head and body
+// the ball against a fighter's head and body: an impulse shared by weight, so a light legend is shoved and a heavy one holds its ground
 function ballBody(f){
  const b=M.ball,s=f.st.size;let best=null;
  for(const [cy,cr,head] of [[f.y-60*s,23*s,1],[f.y-28*s,22*s,0]]){
@@ -1705,29 +1746,50 @@ function ballBody(f){
  if(!best)return 0;
  const {pen,nx,ny,head}=best;
  b.x+=nx*pen;b.y+=ny*pen;
- if(f.counter>0){f.counter=0;f.inv=20;f.move=null;strike(f,27,14,f.team?-1:1,true);M.fx.push({kind:'text',x:f.x,y:f.y-125,vx:0,vy:-.7,life:34,max:34,col:'#fff',text:'COUNTER!'});sfx('counter',f.x);return nx}
+ if(f.counter>0){f.counter=0;f.inv=20;f.move=null;strike(f,{d:13,k:12,g:1,a:16,heavy:true},f.team?-1:1,{cy:b.y});M.fx.push({kind:'text',x:f.x,y:f.y-125,vx:0,vy:-.7,life:34,max:34,col:'#fff',text:'COUNTER!'});sfx('counter',f.x);return nx}
  const rvx=b.vx-f.vx,rvy=b.vy-f.vy,vn=rvx*nx+rvy*ny;
  if(vn<0){
-  if(vn<-19&&f.inv<=0){f.vx+=b.vx*.22;f.vy=Math.min(f.vy,-3);f.ground=null;f.flash=5;M.shake=Math.max(M.shake,7);sfx('hit_l',f.x)}   // a hard shot knocks you back
-  const j=(1+.55)*vn;b.vx-=j*nx;b.vy-=j*ny;b.held=0;
-  if(head&&ny<-.45){b.vy-=2.2;if(b.vy<-6)sfx('jump2',b.x,{v:.5})}
-  if(f.dashing){b.vx+=f.face*4;b.vy-=2.5}
-  if(vn<-5)sfx('land',b.x,{pow:clamp(-vn/20,0,1)});
-  b.last=f.i;b.col=f.kit.color;if(b.hot>0&&vn<-6)b.hot=0;
+  const cl=-vn,mf=fmass(f)*(f.ground?2.3:1);                      // feet on the grass count for extra weight
+  const e=clamp(.26+cl*.024,.26,.5);                              // a soft touch is cushioned, a hard one springs back
+  const soft=(f.dashing?.8:.64)+clamp((cl-8)/14,0,1)*(f.dashing?.25:.36);   // a gentle touch is absorbed, a hard shot bounces off
+  const j=(1+e)*cl*soft/(1+1/mf)*(f.dashing?fpush(f):1);          // a dashing tackle puts more into it, and a heavier legend more again
+  b.vx+=j*nx;b.vy+=j*ny;b.held=0;
+  if(f.inv<=0&&!(f.armor>0)){                                     // and it pushes back, by weight
+   const rx=clamp(j*nx/mf,-9,9),ry=clamp(j*ny/mf,-9,9);
+   f.vx-=rx;if(!f.ground)f.vy-=ry;
+   if(cl>15){f.flash=5;M.shake=Math.max(M.shake,3+cl*.18);if(f.ground&&Math.abs(rx)>2.5){f.ground=null;f.vy=Math.min(f.vy,-2.5)}sfx('hit_l',f.x,{pow:clamp(cl/32,0,1)})}
+  }
+  if(head&&ny<-.3){b.vy-=clamp(1+cl*.12,1,3.5);if(cl>7)sfx('jump2',b.x,{v:.5})}   // headers lift it
+  if(f.dashing)b.vy-=1.6;
+  if(cl>5)sfx('land',b.x,{pow:clamp(cl/20,0,1)});
+  b.last=f.i;b.col=teamCol(f);if(b.hot>0&&cl>6)b.hot=0;
  }
  if(!f.ground&&!f.airTouch){f.airTouch=true;f.jumps=Math.max(f.jumps,1)}   // touching the ball in the air gives a jump back
  return nx;
 }
+// air: gravity softer than the fighters', and drag that grows with speed so a hard shot slows quickly
+function ballAir(s){
+ const k=1-BALL.drag*Math.hypot(s.vx,s.vy);
+ s.vy+=FB.g;s.vx*=k;s.vy*=k;
+}
+// floor, walls and ceiling for the ball or a prediction of it; fx plays the sounds and squashes the ball
+function ballBounds(s,fx){
+ const r=s.r;
+ if(s.y+r>FB.floor){
+  s.y=FB.floor-r;
+  if(s.vy>1.9){
+   if(fx){sfx('land',s.x,{pow:clamp(s.vy/22,0,1)});if(s.vy>7)dust(s.x,FB.floor,Math.min(8,s.vy|0));s.sq=Math.max(s.sq,clamp(s.vy*.02,0,.3));s.sqa=Math.PI/2}
+   s.vy=-s.vy*clamp(.5+s.vy*.012,.5,.68);s.vx*=.985;
+  }else{s.vy=0;s.vx*=BALL.roll}
+  const slip=s.vx-s.w*r;s.vx-=slip*.03;s.w+=slip/r*.12;       // the grass grips it and the spin settles into a roll
+ }
+ if(s.x-r<FB.l){s.x=FB.l+r;if(fx&&s.vx<-4){sfx('wall',s.x);s.sq=Math.max(s.sq,clamp(-s.vx*.012,0,.25));s.sqa=0}s.vx=Math.abs(s.vx)*.7;s.w*=.7}
+ if(s.x+r>FB.r){s.x=FB.r-r;if(fx&&s.vx>4){sfx('wall',s.x);s.sq=Math.max(s.sq,clamp(s.vx*.012,0,.25));s.sqa=0}s.vx=-Math.abs(s.vx)*.7;s.w*=.7}
+ if(s.y-r<FB.top){s.y=FB.top+r;s.vy=Math.abs(s.vy)*.5}
+}
 function ballWorld(){
  const b=M.ball,r=b.r;
- if(b.y+r>FB.floor){
-  b.y=FB.floor-r;
-  if(b.vy>2.2){sfx('land',b.x,{pow:clamp(b.vy/24,0,1)});if(b.vy>8)dust(b.x,FB.floor,5);b.vy=-b.vy*.74}else b.vy=0;
-  b.vx*=b.vy?.975:.994;
- }
- if(b.x-r<FB.l){b.x=FB.l+r;if(b.vx<-4)sfx('wall',b.x);b.vx=Math.abs(b.vx)*.8}
- if(b.x+r>FB.r){b.x=FB.r-r;if(b.vx>4)sfx('wall',b.x);b.vx=-Math.abs(b.vx)*.8}
- if(b.y-r<FB.top){b.y=FB.top+r;b.vy=Math.abs(b.vy)*.6}
+ ballBounds(b,true);
  // the two crossbars are solid from every side
  for(const [x0,x1] of [[FB.l,FB.lineL],[FB.lineR,FB.r]]){
   const cx=clamp(b.x,x0,x1),cy=FB.barY+4,dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy),min=r+7;
@@ -1735,15 +1797,18 @@ function ballWorld(){
   const nx=d>.01?dx/d:0,ny=d>.01?dy/d:-1;
   b.x+=nx*(min-d);b.y+=ny*(min-d);
   const vn=b.vx*nx+b.vy*ny;
-  if(vn<0){b.vx-=1.72*vn*nx;b.vy-=1.72*vn*ny;if(vn<-6){sfx('armor',b.x);M.shake=Math.max(M.shake,6);spark(cx,cy,'#ffd86b',8,8)}}
+  if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;if(vn<-6){sfx('armor',b.x);M.shake=Math.max(M.shake,6);spark(cx,cy,'#ffd86b',8,8)}}
   if(ny<-.7&&Math.abs(b.vy)<2.5)b.vx+=x0<640?.45:-.45;   // nothing rests on top of a goal
  }
 }
 function stepBall(){
  const b=M.ball;b.px=b.x;b.py=b.y;
  footShots();
- if(b.hot>0){b.hot--;if(M.frame%2===0)M.fx.push({kind:'ember',x:b.x+rnd(-12,12),y:b.y+rnd(-12,12),vx:rnd(-1,1),vy:rnd(-1.5,.2),life:18,max:18,col:M.frame%4?b.col:'#ffd86b',size:rnd(4,9)})}
- if(b.held>0){b.held--;b.vx*=.82;b.vy*=.82}else{b.vy+=FB.g;b.vx*=.991;b.vy*=.997}
+ const sp0=Math.hypot(b.vx,b.vy);
+ if(b.hot>0)b.hot--;
+ if(sp0>16&&M.frame%2===0)M.fx.push({kind:'ember',x:b.x+rnd(-12,12),y:b.y+rnd(-12,12),vx:rnd(-1,1),vy:rnd(-1.5,.2),life:18,max:18,col:M.frame%4?b.col:'#ffd86b',size:rnd(4,9)});
+ if(b.held>0){b.held--;b.vx*=.82;b.vy*=.82}else ballAir(b);
+ b.pct=Math.max(0,b.pct-BALL.decay);
  const sp=Math.hypot(b.vx,b.vy);if(sp>FB.max){b.vx*=FB.max/sp;b.vy*=FB.max/sp}
  let left=false,right=false;
  for(let i=0;i<3;i++){
@@ -1752,7 +1817,8 @@ function stepBall(){
   ballWorld();
  }
  if(left&&right){b.vy=Math.min(b.vy,-9);b.y-=4}   // squeezed between two players: it pops up
- b.rot+=b.vx/b.r;
+ if(b.y<FB.floor-b.r-3)b.w*=.996;
+ b.rot+=clamp(b.w,-.5,.5);b.sq*=.8;
  b.trail.push([b.x,b.y]);if(b.trail.length>9)b.trail.shift();
 }
 
@@ -1761,7 +1827,7 @@ function goal(team){
  const b=M.ball;M.score[team]++;
  const last=b.last>=0?M.f[b.last]:null,own=last&&last.team!==team;
  if(last&&!own){last.goals++;last.kills=last.goals}
- M.goalT=150;M.slow=36;M.shake=24;M.flash=8;b.hot=0;
+ M.goalT=GOALT;M.slow=36;M.shake=24;M.flash=8;b.hot=0;
  M.banner={t:0,title:'GOAL!',sub:(own?'OWN GOAL':last?last.def.name.toUpperCase():'')+(last?' ':'')+'',col:PCOL[team]};
  for(let i=0;i<90;i++)M.fx.push({kind:'chip',x:b.x+rnd(-40,40),y:b.y+rnd(-40,40),vx:rnd(-11,11),vy:rnd(-15,-2),life:rnd(40,90),max:90,col:[PCOL[team],'#ffd86b','#fff8ee'][i%3],size:rnd(6,11),rot:rnd(0,7),vr:rnd(-.3,.3)});
  spark(b.x,b.y,PCOL[team],50,18);ring(b.x,b.y,'#fff8ee',220,30);
@@ -1775,29 +1841,32 @@ function footOver(){
 }
 function footRules(){
  const b=M.ball;
- if(M.banner&&++M.banner.t>140)M.banner=null;
+ if(M.banner&&++M.banner.t>BANT)M.banner=null;
  if(M.goalT>0){
   b.vx*=.93;   // the net catches it
   if(--M.goalT===0){if(M.golden)footOver();else if(M.clock<=0&&M.score[0]!==M.score[1])footOver();else{if(M.clock<=0)golden();kickoff(M.conceded)}}
   return;
  }
+ // a dead ball (nobody has moved it for 6 seconds) is dropped again at the centre
+ M.deadT=(Math.hypot(b.vx,b.vy)<.8&&b.y>FB.floor-b.r-3)?(M.deadT||0)+1:0;
+ if(M.deadT>6*FB.sec){M.deadT=0;M.banner={t:0,title:'DEAD BALL',sub:'Restart',col:'#ffd86b'};sfx('go');kickoff(-1);return}
  if(b.y>FB.barY+b.r*.5){
   if(b.x<FB.lineL-6){M.conceded=0;goal(1);return}
   if(b.x>FB.lineR+6){M.conceded=1;goal(0);return}
  }
  if(M.clock>0){
   M.clock--;
-  if(M.clock<=360&&M.clock>0&&M.clock%72===0)sfx('count',null,{p:1});
+  if(M.clock<=5*FB.sec&&M.clock>0&&M.clock%FB.sec===0)sfx('count',null,{p:1});
   if(M.clock===0){if(M.score[0]===M.score[1]){golden();M.banner={t:0,title:'GOLDEN GOAL',sub:'Next goal wins',col:'#ffd86b'};sfx('go')}else footOver()}
  }else if(M.golden&&--M.goldT<=0)footOver();
 }
-function golden(){if(!M.golden){M.golden=true;M.goldT=FB.golden*72}}
+function golden(){if(!M.golden){M.golden=true;M.goldT=FB.golden*FB.sec}}
 
 /* ----- the computer player ----- */
 function predictBall(n){
- const b=M.ball;let x=b.x,y=b.y,vx=b.vx,vy=b.vy;
- for(let i=0;i<n;i++){vy+=FB.g;x+=vx;y+=vy;if(y>FB.floor-b.r){y=FB.floor-b.r;vy=-vy*.74}if(x<FB.l+b.r){x=FB.l+b.r;vx=-vx*.8}if(x>FB.r-b.r){x=FB.r-b.r;vx=-vx*.8}}
- return {x,y};
+ const b=M.ball,s={x:b.x,y:b.y,vx:b.vx,vy:b.vy,w:b.w,r:b.r,sq:0,sqa:0};
+ for(let i=0;i<n;i++){ballAir(s);s.x+=s.vx;s.y+=s.vy;ballBounds(s,false)}
+ return {x:s.x,y:s.y};
 }
 function thinkFoot(f){
  const a=f.ai,r=aiRand,lv=f.lv??M.level??1;
@@ -1813,9 +1882,10 @@ function thinkFoot(f){
  let tx=keeper?own+d*clamp(Math.abs(b.x-own)*.34,45,340):p.x-d*44;
  if(!ahead&&Math.abs(bx)<140){tx=b.x-d*95;if(Math.abs(bx)<95&&by>-70&&(f.ground||f.vy>-1)&&r()<[.4,.7,.92][lv])press('jump')}   // wrong side of the ball: hop over it
  // a shot on our goal: get into the mouth of it and jump for high ones
- if(lv>0){for(let n=8;n<=56;n+=8){const q=predictBall(n);if((d>0?q.x<own+22:q.x>own-22)&&q.y>FB.barY-24){tx=own+d*40;if(Math.abs(f.x-own)<150&&q.y<f.y-95&&(f.ground||(f.vy>-2&&f.jumps>0))&&r()<.8)press('jump');break}}}
+ if(lv>0&&(lv>1||r()<.6)){for(let n=8;n<=[0,36,56][lv];n+=8){const q=predictBall(n);if((d>0?q.x<own+22:q.x>own-22)&&q.y>FB.barY-24){tx=own+d*40;if(Math.abs(f.x-own)<150&&q.y<f.y-95&&(f.ground||(f.vy>-2&&f.jumps>0))&&r()<.8)press('jump');break}}}
  const dx=tx-f.x;
  if(Math.abs(dx)>16)h[dx>0?'r':'l']=true;
+ if(f.ground&&f.ground.i>0&&f.y<FB.floor-40&&b.y>f.y){h.l=h.r=false;h[f.x>640?'l':'r']=true;h.shd=false}   // standing on top of a goal while the ball is below: step off
  if(Math.abs(dx)>240&&f.ground&&lv>0&&r()<.75)h.shd=true;
  if(Math.abs(p.x-f.x)<95&&p.y<f.y-105&&p.y>f.y-330&&r()<[.3,.6,.85][lv]&&(f.ground||(f.vy>-2&&f.jumps>0)))press('jump');
  const hv=f.hcd<=0;
@@ -1872,25 +1942,34 @@ function drawGoal(c,side){
  c.globalAlpha=.2;c.fillStyle=PCOL[side];c.fillRect(x0,y1-8,x1-x0,8);c.globalAlpha=1;
 }
 function drawBall(c){
- const b=M.ball,x=lerpA(b.px,b.x,alpha),y=lerpA(b.py,b.y,alpha),r=b.r;
+ const b=M.ball,x=lerpA(b.px,b.x,alpha),y=lerpA(b.py,b.y,alpha),r=b.r,sp=Math.hypot(b.vx,b.vy),heat=clamp((sp-13)/17,0,1)+(b.hot>0?clamp(b.hot/40,0,.5):0);
  c.fillStyle='#0007';c.beginPath();const q=clamp(1-(FB.floor-y)/500,.3,1);c.ellipse(x,FB.floor+4,r*q,6*q,0,0,7);c.fill();
- if(b.hot>0&&b.trail.length>2){c.save();c.globalCompositeOperation='lighter';c.lineCap='round';c.strokeStyle=b.col;
-  for(let i=1;i<b.trail.length;i++){const u=i/b.trail.length;c.globalAlpha=u*.7*Math.min(1,b.hot/20);c.lineWidth=r*1.7*u;c.beginPath();c.moveTo(...b.trail[i-1]);c.lineTo(...b.trail[i]);c.stroke()}c.restore()}
+ if(heat>.05&&b.trail.length>2){c.save();c.globalCompositeOperation='lighter';c.lineCap='round';c.strokeStyle=b.col;
+  for(let i=1;i<b.trail.length;i++){const u=i/b.trail.length;c.globalAlpha=u*.6*Math.min(1,heat);c.lineWidth=r*1.6*u;c.beginPath();c.moveTo(...b.trail[i-1]);c.lineTo(...b.trail[i]);c.stroke()}c.restore()}
  c.save();c.translate(x,y);
- if(b.hot>0){c.globalAlpha=.4;c.fillStyle=b.col;c.beginPath();c.arc(0,0,r+9,0,7);c.fill();c.globalAlpha=1}
- c.rotate(b.rot);
+ if(heat>0){c.globalAlpha=.16+.3*Math.min(1,heat);c.fillStyle=b.col;c.beginPath();c.arc(0,0,r+6+heat*7,0,7);c.fill();c.globalAlpha=1}
+ const ang=Math.atan2(b.vy,b.vx),stretch=clamp((sp-16)/70,0,.16);
+ if(b.sq>.01){c.rotate(b.sqa);c.scale(1-b.sq,1+b.sq*.6);c.rotate(-b.sqa)}
+ else if(stretch>.01){c.rotate(ang);c.scale(1+stretch,1-stretch*.6);c.rotate(-ang)}
+ c.save();c.rotate(b.rot);
  c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#fbf7ec';c.fill();c.save();c.clip();
  const pent=(px,py,s,a,col)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<5;i++){const t=a+i*Math.PI*2/5;c[i?'lineTo':'moveTo'](px+Math.cos(t)*s,py+Math.sin(t)*s)}c.closePath();c.fill()};
  pent(0,0,r*.38,-Math.PI/2,'#8f1626');
  for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5,px=Math.cos(a)*r,py=Math.sin(a)*r;pent(px,py,r*.34,a+Math.PI,'#14432b');c.strokeStyle='#8a8578';c.lineWidth=1.5;c.beginPath();c.moveTo(Math.cos(a)*r*.38,Math.sin(a)*r*.38);c.lineTo(px,py);c.stroke()}
- c.restore();
+ c.restore();c.restore();
  c.lineWidth=3;c.strokeStyle='#1c1408';c.beginPath();c.arc(0,0,r,0,7);c.stroke();
+ if(b.last>=0){c.globalAlpha=.85;c.lineWidth=3;c.strokeStyle=b.col;c.beginPath();c.arc(0,0,r+3.5,0,7);c.stroke();c.globalAlpha=1}   // the last team to touch it
+ c.fillStyle='#fff6';c.beginPath();c.arc(-r*.35,-r*.4,r*.2,0,7);c.fill();
  c.restore();
- c.fillStyle='#fff6';c.beginPath();c.arc(x-r*.35,y-r*.4,r*.2,0,7);c.fill();
  if(b.held>0){c.globalAlpha=.55;c.fillStyle='#bdefff';c.beginPath();c.arc(x,y,r+7,0,7);c.fill();c.globalAlpha=1}
+ // the damage it has gathered: white at first, then yellow, orange and red as it climbs
+ if(b.pct>=1){
+  const col=b.pct<30?'#fff8ee':b.pct<60?'#ffd86b':b.pct<100?'#ff9a3c':'#ff4a5a',up=y-r-18>FB.top+16;
+  txt(Math.round(b.pct)+'%',x,up?y-r-14:y+r+34,22,col,'#06140e','center',6);
+ }
 }
 function drawScore(){
- const y=mobile?58:46,time=M.golden?'GOLDEN':(t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)(Math.ceil(M.clock/72));
+ const y=mobile?58:46,time=M.golden?'GOLDEN':(t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`)(Math.ceil(M.clock/FB.sec));
  poly([[432,y],[848,y],[828,y+66],[452,y+66]],'#06140eee');
  for(const [side,x0,x1] of [[0,432,562],[1,848,718]]){
   poly([[x0,y],[x1,y],[x1+(side?20:-20)*0,y+66],[x0+(side?-20:20),y+66]],side?'#14432bdd':'#6d1620dd');
@@ -1899,12 +1978,12 @@ function drawScore(){
  }
  poly([[562,y+4],[718,y+4],[718,y+62],[562,y+62]],'#06140e');
  g.fillStyle='#e8b857';g.fillRect(432,y,416,4);
- const hurry=!M.golden&&M.clock<=360&&M.clock%72>36;
+ const hurry=!M.golden&&M.clock<=5*FB.sec&&M.clock%FB.sec>FB.sec/2;
  txt(time,640,y+45,M.golden?20:30,M.golden?'#ffd86b':hurry?'#ff4a5a':'#fff8ee',null);
 }
 function drawBanner(){
  const n=M.banner;if(!n)return;
- const q=clamp(n.t/9,0,1);g.save();g.globalAlpha=clamp((140-n.t)/18,0,1);g.translate(640,250);const s=.6+q*.4;g.scale(s,s);
+ const q=clamp(n.t/9,0,1);g.save();g.globalAlpha=clamp((BANT-n.t)/18,0,1);g.translate(640,250);const s=.6+q*.4;g.scale(s,s);
  txt(n.title,0,0,n.title.length>6?78:128,'#fff8ee',n.col,'center',18);if(n.sub.trim())txt(n.sub.trim(),0,52,26,'#ffd86b','#06140e','center',8);g.restore();
 }
 /* ---------- posing ---------- */
@@ -2324,7 +2403,7 @@ function padPoll(now){
 let last=0,acc=0,raf=0;
 function loop(now){
  raf=requestAnimationFrame(loop);
- perfGuard(now-last);acc+=clamp(now-last,0,100);last=now;
+ perfGuard(now-last);acc+=clamp(now-last,0,100)*(M&&M.ball?FB.ts:1);last=now;
  for(const e of padPoll(now)){if(e.k==='start')togglePause();else if(!(M&&!M.paused&&!M.over))menuPad(e)}
  if(ONL.match){onlineTick();alpha=M.over?1:Math.min(1,acc/(SIMDT));render();matchMusic();return}
  while(acc>=SIMDT){
@@ -2436,7 +2515,7 @@ const LVN=['Easy','Normal','Hard'];
 
 /* a slot remembers its legend, controller and CPU level; what is in play depends on the mode */
 const slots=[{n:'Scorch',dev:'auto',lv:1},{n:'Jolt',dev:'auto',lv:1},{n:'Brunna',dev:'auto',lv:1},{n:'Flurry',dev:'auto',lv:1}];
-let ffaT=['human','cpu','cpu','off'],footT=['human','cpu','cpu','cpu'],footFmt=1;
+let ffaT=['human','cpu','cpu','off'],footT=['human','cpu','cpu','cpu'],footFmt=1,footSpd=80;
 (function loadSlots(){
  const s=store.get('rr-slots',null);if(!s||typeof s!=='object')return;
  if(Array.isArray(s.s))s.s.slice(0,4).forEach((o,i)=>{if(!o||typeof o!=='object')return;
@@ -2444,9 +2523,10 @@ let ffaT=['human','cpu','cpu','off'],footT=['human','cpu','cpu','cpu'],footFmt=1
  if(Array.isArray(s.f)&&s.f.length===4&&s.f.every(t=>t==='human'||t==='cpu'||t==='off'))ffaT=s.f;
  if(Array.isArray(s.ft)&&s.ft.length===4&&s.ft.every(t=>t==='human'||t==='cpu'))footT=s.ft;
  if(s.ff===1||s.ff===2)footFmt=s.ff;
+ if([70,80,90,100].includes(s.fs))footSpd=s.fs;
  if(typeof s.st==='number')stageSel=clamp(s.st|0,0,STAGES.length-1);
 })();
-const saveSlots=()=>store.set('rr-slots',{s:slots,f:ffaT,ft:footT,ff:footFmt,st:stageSel});
+const saveSlots=()=>store.set('rr-slots',{s:slots,f:ffaT,ft:footT,ff:footFmt,fs:footSpd,st:stageSel});
 const visible=()=>mode==='ffa'||(mode==='foot'&&footFmt===2)?[0,1,2,3]:[0,1];
 function typeOf(i){switch(mode){case 'cpu':return i?'cpu':'human';case '2p':return 'human';case 'train':return i?'dummy':'human';case 'online':return i?'remote':'human';case 'foot':return footT[i]}return ffaT[i]}
 const activeSlots=()=>visible().filter(i=>typeOf(i)!=='off');
@@ -2705,7 +2785,7 @@ function refresh(){
  renderSlots();paintInfo();
  const nt=slotNotes(),tm=$('#toMaps'),stk=$('#stocks');
  $('#legNote').textContent=nt[0]||'';
- stk.parentElement.hidden=mode==='train'||mode==='foot';$('#fmtRow').hidden=mode!=='foot';$('#fmt').value=String(footFmt);
+ stk.parentElement.hidden=mode==='train'||mode==='foot';$('#fmtRow').hidden=mode!=='foot';$('#fmt').value=String(footFmt);$('#spdRow').hidden=mode!=='foot';$('#spd').value=String(footSpd);
  if(!ONL.on){tm.disabled=mode==='ffa'&&activeSlots().length<3;tm.textContent=mode==='foot'?'KICK OFF!':'CHOOSE MAP'}
  else onlineSync();
 }
@@ -2716,6 +2796,7 @@ loadStocks();
 $('#stocks').addEventListener('change',()=>store.set(stkKey(),+$('#stocks').value));
 $('#toMaps').onclick=()=>{if(mode==='online'){onlineAction();return}if(mode==='foot'){rebinding=null;lastSetup=buildSetup();saveSlots();start();return}show('maps')};
 $('#fmt').onchange=e=>{footFmt=+e.target.value;fixSlots();saveSlots();refresh()};
+$('#spd').onchange=e=>{footSpd=+e.target.value;saveSlots()};
 $('#onNext').onclick=()=>show('legends');
 
 /* ---------- maps ---------- */
@@ -2943,7 +3024,7 @@ $('#resetKeys').onclick=()=>{binds=structuredClone(DEFAULT_KEYS);store.set('rr-k
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function buildSetup(){
  const act=activeSlots(),tr=mode==='train';
- return {defs:act.map(i=>chosen(i)),cpu:act.map(i=>typeOf(i)!=='human'),levels:act.map(i=>slots[i].lv),tags:act.map(i=>tagOf(i)),devs:act.map(i=>typeOf(i)==='human'?resolveDev(i):null),stage:stageSel,stocks:tr?99:+$('#stocks').value,level:1,train:tr,foot:mode==='foot'};
+ return {defs:act.map(i=>chosen(i)),cpu:act.map(i=>typeOf(i)!=='human'),levels:act.map(i=>slots[i].lv),tags:act.map(i=>tagOf(i)),devs:act.map(i=>typeOf(i)==='human'?resolveDev(i):null),stage:stageSel,stocks:tr?99:+$('#stocks').value,level:1,train:tr,foot:mode==='foot',ts:footSpd/100};
 }
 function start(){
  wake();document.activeElement&&document.activeElement.blur();
@@ -2957,7 +3038,7 @@ function start(){
  cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(loop);
  scrollTo(0,0);
  if(M.train&&SET.tips&&!TUT.done)tutStart();else tutStop();
- if(M.ball){const n=store.get('rr-fhint',0);if(SET.tips&&n<3){store.set('rr-fhint',n+1);const html='<b>Football:</b> hit the ball into the other goal with Light and Heavy attacks. Heavies launch it hard. Nobody gets knocked out.';tutShow(html);const match=M;setTimeout(()=>{if(M===match&&TUT.txt===html)tutShow('')},8000)}}
+ if(M.ball){const n=store.get('rr-fhint',0);if(SET.tips&&n<3){store.set('rr-fhint',n+1);const html='<b>Football:</b> hit the ball into the other goal. The ball takes damage like a legend, so the more you hit it the further it flies. Heavies and heavier legends hit it hardest.';tutShow(html);const match=M;setTimeout(()=>{if(M===match&&TUT.txt===html)tutShow('')},8000)}}
 }
 $('#fight').onclick=()=>{if(mode==='online'){onlineHostStart();return}rebinding=null;lastSetup=buildSetup();saveSlots();start()};
 
