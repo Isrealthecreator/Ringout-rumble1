@@ -3603,8 +3603,9 @@ function onPeerMsg(d){
   case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;break}
   case 'start':{if(ONL.role!=='guest'||ONL.match&&!M.over)break;const a=cleanDef(d.defs?.[0]),b=cleanDef(d.defs?.[1]);
    if(!a||!b||!(d.stage>=0&&d.stage<STAGES.length))break;
-   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,8)});break}
-  case 'in':if(ONL.match){const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
+   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,12)});break}
+  case 'in':if(ONL.match){if(Array.isArray(d.h))for(let i=0;i<d.h.length&&i<6;i++){const f=d.f-1-i,v=d.h[i]|0;if(v<0||f<0)continue;const e=ONL.inp[f]||(f>ONL.C?(ONL.inp[f]=[undefined,undefined]):null);if(e&&e[1-ONL.my]===undefined){e[1-ONL.my]=v;if(f<ONL.F&&ONL.used[f]!==undefined&&ONL.used[f]!==v)ONL.rb=ONL.rb===null?f:Math.min(ONL.rb,f)}}
+  const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
    if(d.f<ONL.F&&ONL.used[d.f]!==undefined&&ONL.used[d.f]!==v)ONL.rb=ONL.rb===null?d.f:Math.min(ONL.rb,d.f)}break;
   case 'cs':if(ONL.match){ONL.rh[d.f]=d.h;onlineCheck(d.f)}break;
   case 'rematch':ONL.oppRq=true;if(ONL.role==='host'&&ONL.myRq)onlineHostRestart();break;
@@ -3625,7 +3626,7 @@ function onlineCheck(f){
 function simHash(){let h=2166136261;for(const f of M.f)for(const v of [f.x,f.y,f.vx,f.vy,f.pct,f.stocks,f.stun,f.jumps])h=Math.imul(h^(Math.round(v*256)|0),16777619);return h>>>0}
 function onlineHostStart(){
  if(!ONL.peer||ONL.role!=='host'||!ONL.oppDef)return;
- const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*Math.min(STAGES.length,ONL.oppN||14)|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:Math.max(2,Math.min(8,Math.round(ONL.rtt/2/13.9*.7)+1))};
+ const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*Math.min(STAGES.length,ONL.oppN||14)|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:Math.max(2,Math.min(12,Math.round(ONL.rtt/2/13.9*.6)+1))};
  onSend({k:'start',...su});startOnline(su);
 }
 function onlineHostRestart(){const su={...ONL.setup,seed:(Math.random()*4294967295)>>>0};onSend({k:'start',...su});startOnline(su)}
@@ -3637,7 +3638,7 @@ function onlineRematch(){
 function startOnline(su){
  wake();document.activeElement?.blur();
  ONL.setup=su;ONL.my=ONL.role==='host'?0:1;ONL.D=su.D;ONL.F=0;ONL.inp={};ONL.hs={};ONL.rh={};ONL.desync=false;ONL.myRq=ONL.oppRq=false;ONL.stall=0;ONL.reported=false;ONL.rated=null;
- Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:26,rollbacks:0});
+ Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:64,rollbacks:0});
  for(let f=0;f<ONL.D;f++)ONL.inp[f]=[0,0];
  newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);simSeed(su.seed);M.f[ONL.my].dev='auto0';
  ONL.match=true;down.clear();tapped.clear();releaseTouch();
@@ -3662,7 +3663,7 @@ function advanceC(){
  while((e=ONL.inp[n])&&e[0]!==undefined&&e[1]!==undefined){ONL.C=n;n++}
  for(const k of Object.keys(ONL.snaps))if(+k<ONL.C-1)delete ONL.snaps[k];
  for(const k of Object.keys(ONL.used))if(+k<ONL.C-8)delete ONL.used[k];
- for(const k of Object.keys(ONL.inp))if(+k<ONL.C-8)delete ONL.inp[k];
+ for(const k of Object.keys(ONL.inp))if(+k<Math.min(ONL.C,ONL.F)-8)delete ONL.inp[k];
 }
 function simFrame(F){
  const e=ONL.inp[F],rem=1-ONL.my;let r=e[rem];
@@ -3682,19 +3683,20 @@ function doRollback(){
  try{restoreState(sn);M.fx=[];for(let f=s;f<ONL.F;f++)simFrame(f)}finally{RESIM=false}
  M.fx=fxKeep;ONL.rollbacks++;
 }
+function sendIn(T,b){const h=[];for(let i=1;i<=6;i++){const e=ONL.inp[T-i];h.push(e&&e[ONL.my]!==undefined?e[ONL.my]:-1)}onSend({k:'in',f:T,b,h})}
 function onlineTick(){
  const dt=SIMDT,note=$('#netNote');
  if(ONL.rb!==null&&!ONL.fin)doRollback();
  advanceC();
  while(acc>=dt){
   if(ONL.desync){acc=0;break}
-  if(ONL.fin){acc-=dt;stepSim();{const F=ONL.F++,b=encIn(readInput(0)),T=F+ONL.D,s=ONL.inp[T]||(ONL.inp[T]=[undefined,undefined]);s[ONL.my]=b;onSend({k:'in',f:T,b})}continue}
+  if(ONL.fin){acc-=dt;stepSim();{const F=ONL.F++,b=encIn(readInput(0)),T=F+ONL.D,s=ONL.inp[T]||(ONL.inp[T]=[undefined,undefined]);s[ONL.my]=b;sendIn(T,b)}continue}
   if(ONL.F-ONL.C>ONL.MAXR){ONL.stall++;acc=Math.min(acc,dt*8);break}
   ONL.stall=0;acc-=dt;
   const frozen=M.stop>0,F=ONL.F++;
   simFrame(F);
   const b=encIn(readInput(0)),T=F+ONL.D,s=ONL.inp[T]||(ONL.inp[T]=[undefined,undefined]);
-  s[ONL.my]=b;onSend({k:'in',f:T,b});
+  s[ONL.my]=b;sendIn(T,b);
   if(!frozen){tapped.clear();touched.clear()}
   advanceC();
  }
