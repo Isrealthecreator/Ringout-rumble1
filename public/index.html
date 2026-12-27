@@ -8,7 +8,7 @@
 <body>
 <title>Ringout Rumble</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&display=swap">
 <style>
 /* Ringout Rumble look: a dark Christmas night. Deep pine, holly red and antique gold, with snow and string lights. */
 :root{--bg:#050e0a;--bg2:#0a1e15;--panel:#102418;--panel2:#1b3526;--line:#3b6a4b;--fg:#fbf4e6;--mute:#a8bfae;--p1:#ff4a5a;--p2:#3ee08a;--p3:#ffd86b;--p4:#8de8ff;--gold:#e9bc5c;--pink:#b3202f;--cyan:#9fe0c4;--glow1:#12603b;--glow2:#7d1220;
@@ -239,6 +239,52 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
 @media (max-height:780px){.homeL{gap:clamp(8px,1.6vh,18px)}.logo .l1{font-size:clamp(34px,5vw,60px)}.logo .l2{font-size:clamp(26px,3.8vw,44px)}.mbtn{padding:5px 16px}#mode{gap:5px}.mbtn svg{width:32px;height:32px}.mbtn small{font-size:11px;line-height:1.2}}
 @media (max-height:620px){.logo .l1{font-size:42px}.logo .l2{font-size:30px}.mbtn small{display:none}.mbtn{padding:6px 14px}}
 @media (prefers-reduced-motion:reduce){.mbtn.now::after{animation:none}.aurora,.snow,.lights{animation:none}.tile,.map,.mbtn{transition:none}}
+
+/* ===== NEW MENUS: night arcade broadcast ===== */
+:root{--bg:#07060d;--bg2:#0e0b1c;--panel:#12102a;--panel2:#1b1840;--line:#3b3577;--fg:#f4f2ff;--mute:#a7a3c9;--p1:#ff3d6e;--p2:#27e0a4;--p3:#ffd23f;--p4:#3cc8ff;--gold:#ffd23f;--pink:#ff2d87;--cyan:#3cc8ff;--glow1:#4a1fb8;--glow2:#0b6f94;
+--display:'Russo One',Impact,'Arial Black',sans-serif;--body:'Chakra Petch',system-ui,sans-serif}
+body{font-family:var(--body);font-size:15px;letter-spacing:.01em}
+.snow,.lights{display:none!important}
+.aurora{opacity:.7}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 46px,#ffffff06 46px 47px),linear-gradient(180deg,transparent 60%,#3cc8ff10)}
+body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 2px,#00000030 2px 3px);mix-blend-mode:multiply;opacity:.22}
+body.playing::before,body.playing::after{display:none}
+h2{text-transform:uppercase;letter-spacing:.1em}
+button,select,input{background:#171338;border:1px solid var(--line);border-radius:3px;font-family:var(--body);font-weight:600;letter-spacing:.03em}
+button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset,0 0 18px #3cc8ff44;transform:translateY(-1px)}
+:focus-visible,body.padnav :focus{outline:3px solid var(--cyan)}
+.big{border-radius:0;color:#16051f;text-transform:uppercase;background:linear-gradient(100deg,#ffd23f,#ff7a3d 55%,#ff3d6e);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);padding:14px 34px;box-shadow:none;letter-spacing:.08em}
+.big:hover:not(:disabled){filter:brightness(1.12) saturate(1.1);transform:translateY(-1px);box-shadow:none}
+.big:active{transform:translateY(2px);box-shadow:none}
+.card,#detail{border-radius:3px;border:1px solid var(--line);border-left:4px solid var(--cyan);background:linear-gradient(160deg,#1b1842f0,#100e26f2);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);box-shadow:none;backdrop-filter:none}
+#grid,#lkList{border-radius:3px;border:1px solid var(--line);background:#0a0818cc}
+.seg button[aria-pressed=true],.chip[aria-pressed=true],.tog[aria-pressed=true]{background:var(--cyan);color:#04121a;border-color:#c4efff;box-shadow:0 0 16px #3cc8ff66}
+.chip{border-radius:2px;font-family:var(--display)}
+.logo{transform:skewX(-8deg);filter:drop-shadow(5px 5px 0 #ff2d8777)}
+.logo .l1{background:linear-gradient(180deg,#ffffff 35%,#9fe6ff 70%,#3cc8ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.03em}
+.logo .l2{color:#ff2d87;text-shadow:0 0 26px #ff2d87aa,3px 3px 0 #3a0a2a;letter-spacing:.14em}
+.mbtn{border-radius:0;border:0;border-left:5px solid var(--c,var(--cyan));background:linear-gradient(90deg,#1c1946f2,#100e26d0);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);text-transform:uppercase;transition:transform .12s,filter .12s,background .12s}
+.mbtn b{letter-spacing:.09em}
+.mbtn small{text-transform:none;letter-spacing:.02em}
+.mbtn:hover:not(:disabled){transform:translateX(10px);border-color:var(--c,var(--cyan));box-shadow:none;filter:brightness(1.25);background:linear-gradient(90deg,#2b2766f5,#151230e0)}
+.mbtn.now{--c:#ffd23f;color:#16051f;background:linear-gradient(100deg,#ffd23f,#ff7a3d 60%,#ff3d6e);border-left-color:#fff}
+.mbtn.now small{color:#3d1030}
+.mbtn.now::after{display:none}
+.coinpill{border-radius:2px;background:#13102aee;border:1px solid var(--line);border-left:4px solid var(--gold)}
+.live{border-radius:2px;background:#0b0920ee;border:1px solid var(--line);border-left:4px solid #27e0a4}
+.tile,.map,.slot{border-radius:3px}
+.tile{border-width:2px}
+.tile:hover:not(:disabled){transform:translateY(-3px) scale(1.04)}
+.map{border-width:2px}
+.map[aria-pressed=true],.tile.sel0,.tile.sel1,.tile.sel2,.tile.sel3{box-shadow:0 0 18px currentColor}
+.map[aria-pressed=true]{border-color:var(--cyan);box-shadow:0 0 22px #3cc8ff88}
+.slot{border-radius:3px;border-left-width:5px}
+.slot canvas{border-radius:2px}
+.slot .sh b{border-radius:2px}
+.stat b,.stat i{border-radius:0}
+.sw{border-radius:3px}
+.badge{border-radius:2px;background:var(--pink)}
+.nm,.who{text-transform:uppercase}
 </style>
 
 <div class="aurora"></div><div class="snow"></div><div class="lights"></div>
