@@ -285,22 +285,47 @@ button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 0 1px var(--
 .sw{border-radius:3px}
 .badge{border-radius:2px;background:var(--pink)}
 .nm,.who{text-transform:uppercase}
+
+/* ===== NEW YEAR PATCH: gold on a dark sky with fireworks ===== */
+:root{--bg:#03040c;--bg2:#080b1c;--panel:#0d1028;--panel2:#161a3b;--line:#5b4a1e;--fg:#fff8e6;--mute:#b9b3a0;--gold:#ffc940;--cyan:#ffd98a;--pink:#ffb347;--glow1:#14257a;--glow2:#7a5208}
+body{background:radial-gradient(120% 90% at 50% 110%,#2a1c3d 0,#0a0e2b 45%,#02030a 100%)}
+#fw{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body.playing #fw{display:none}
+#bgc{display:none}
+#homeScreen::before{display:none}
+.aurora{opacity:.5}
+body::before{background:radial-gradient(1.2px 1.2px at 12% 18%,#fff9,transparent),radial-gradient(1px 1px at 34% 8%,#fff8,transparent),radial-gradient(1.4px 1.4px at 58% 22%,#ffe9a8aa,transparent),radial-gradient(1px 1px at 79% 12%,#fff9,transparent),radial-gradient(1.2px 1.2px at 91% 30%,#fff8,transparent),radial-gradient(1px 1px at 22% 40%,#fff6,transparent),radial-gradient(1px 1px at 67% 46%,#ffe9a888,transparent)}
+button:hover:not(:disabled){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 18px #ffc94055}
+:focus-visible,body.padnav :focus{outline:3px solid var(--gold)}
+.big,.mbtn.now{background:linear-gradient(100deg,#fff1a8,#ffc940 45%,#e8921a);color:#2a1700}
+.mbtn.now small{color:#5a3a08}
+.seg button[aria-pressed=true],.chip[aria-pressed=true],.tog[aria-pressed=true]{background:var(--gold);color:#201200;border-color:#fff1b8;box-shadow:0 0 16px #ffc94077}
+.card,#detail{border-left-color:var(--gold);background:linear-gradient(160deg,#171a3cf0,#0b0e24f2)}
+.logo{filter:drop-shadow(5px 5px 0 #7a520888)}
+.logo .l1{background:linear-gradient(180deg,#fffbe8 30%,#ffe08a 62%,#e0a21e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .l2{color:#ffc940;text-shadow:0 0 28px #ffc940aa,3px 3px 0 #4a2f04}
+.nyb{margin:6px 0 0 4px;font:400 clamp(11px,1.3vw,15px) var(--display);letter-spacing:.28em;color:#ffe9a8;text-shadow:0 0 12px #ffc940aa}
+.mbtn{border-left-color:var(--c,var(--gold))}
+.mbtn:hover:not(:disabled){background:linear-gradient(90deg,#2d2a5cf5,#14122ee0)}
+.coinpill{border-left-color:var(--gold)}
+.map[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 22px #ffc94099}
+body::after{opacity:.12}
 </style>
 
-<div class="aurora"></div><div class="snow"></div><div class="lights"></div>
+<div class="aurora"></div><canvas id="fw" aria-hidden="true"></canvas><div class="snow"></div><div class="lights"></div>
 <div class="coinpill" id="coinPill" title="Open the locker" hidden><i></i><span id="coinN">0</span></div>
 <div class="wrap">
 <div id="menu">
   <section id="homeScreen">
     <canvas id="bgc" width="960" height="540" aria-hidden="true"></canvas>
     <div class="homeL">
-      <div class="logo"><span class="l1">RINGOUT</span><span class="l2">RUMBLE</span></div>
+      <div class="logo"><span class="l1">RINGOUT</span><span class="l2">RUMBLE</span></div><div class="nyb">&#9733; NEW YEAR PATCH 2027 &#9733;</div>
       <nav id="mode" aria-label="Game modes">
         <button class="mbtn now" data-v="now" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M14 9l17 11-17 11z"/></svg><b>Play now</b><small>One tap: you vs a CPU on a random map</small></button>
         <button class="mbtn" data-v="cpu" style="--c:var(--p1)" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M8 32 28 8M32 32 12 8M28 8l4-1-1 4M12 8 8 7l1 4"/><circle cx="20" cy="20" r="2"/></svg><b>Vs CPU</b><small>Fight the computer, three levels</small></button>
         <button class="mbtn" data-v="2p" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="13" r="5"/><circle cx="28" cy="13" r="5"/><path d="M4 32c0-6 4-10 8-10s8 4 8 10M20 32c0-6 4-10 8-10s8 4 8 10"/></svg><b>2 Players</b><small>Same screen, keyboard or pads</small></button>
         <button class="mbtn" data-v="ffa" style="--c:var(--p3)" aria-pressed="false"><svg viewBox="0 0 40 40"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></svg><b>Free-for-all</b><small>Up to 4 fighters, last one standing</small></button>
-        <button class="mbtn" data-v="foot" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 13l6 4-2 7h-8l-2-7zM20 13V6M26 17l8-3M24 24l5 6M16 24l-5 6M14 17l-8-3"/></svg><b>Football</b><small>Winter event: 1v1 or 2v2 with your legends</small></button>
+        <button class="mbtn" data-v="foot" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 13l6 4-2 7h-8l-2-7zM20 13V6M26 17l8-3M24 24l5 6M16 24l-5 6M14 17l-8-3"/></svg><b>Football</b><small>New Year event: 1v1 or 2v2 with your legends</small></button>
         <button class="mbtn" data-v="online" style="--c:var(--cyan)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M6 20h28M20 6c-7 7-7 21 0 28M20 6c7 7 7 21 0 28"/></svg><b>Online</b><small>Ranked and friends</small></button>
         <button class="mbtn" data-v="train" style="--c:var(--p4)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="2"/></svg><b>Training</b><small>Dummy, hitboxes and a how-to-play</small></button>
       </nav>
@@ -3488,6 +3513,25 @@ buildGrid();buildMaps();markMap();
 drawKeys();
 for(const b of $('#maps').children)paintMap(b.firstChild,+b.dataset.i,0);
 homePick();refreshHome();$('#coinPill').hidden=false;
+// New Year fireworks behind the menus (paused while a match is on screen)
+(function(){
+const cv=document.getElementById('fw');if(!cv)return;const x=cv.getContext('2d');
+if(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){cv.style.display='none';return}
+let W=0,H=0,dpr=1;function size(){dpr=Math.min(1.5,window.devicePixelRatio||1);W=cv.width=Math.floor(innerWidth*dpr);H=cv.height=Math.floor(innerHeight*dpr)}
+size();addEventListener('resize',size);
+const rk=[],pt=[];let next=0,last=performance.now();
+const PAL=[['#fff3b0','#ffc940','#ff9d1c'],['#ffffff','#ffe9a8','#ffd36b'],['#ffd36b','#ff8a3d','#ffe9a8'],['#fff3b0','#9fd4ff','#ffffff'],['#ffc940','#ff5a8a','#fff3b0']];
+function launch(){const px=W*(.12+Math.random()*.76),ty=H*(.1+Math.random()*.38);rk.push({x:px,y:H+10,vx:(Math.random()-.5)*60*dpr,vy:-(H-ty)/1.15,ty,pal:PAL[Math.random()*PAL.length|0],t:0})}
+function boom(r){const n=70+(Math.random()*50|0),sp=(110+Math.random()*130)*dpr,ring=Math.random()<.3;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.08,v=ring?sp:sp*(.25+Math.random()*.75);pt.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,dec:.45+Math.random()*.5,c:r.pal[Math.random()*3|0],s:(1+Math.random()*1.6)*dpr})}}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(document.body.classList.contains('playing')){x.clearRect(0,0,W,H);requestAnimationFrame(frame);return}
+ x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
+ next-=dt;if(next<=0){launch();if(Math.random()<.35)launch();next=.55+Math.random()*.9}
+ for(let i=rk.length-1;i>=0;i--){const r=rk[i];r.t+=dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.vy+=120*dpr*dt;x.fillStyle='#ffe9a8';x.fillRect(r.x,r.y,2*dpr,6*dpr);if(r.vy>=-30*dpr||r.y<=r.ty){boom(r);rk.splice(i,1)}}
+ for(let i=pt.length-1;i>=0;i--){const p=pt[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=95*dpr*dt;p.vx*=.992;p.life-=p.dec*dt;if(p.life<=0){pt.splice(i,1);continue}x.globalAlpha=Math.max(0,p.life);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.s,0,6.283);x.fill()}
+ x.globalAlpha=1;if(pt.length>1400)pt.splice(0,pt.length-1400);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
 
 /* ---------- online play: accounts, ranks, deterministic lockstep over a websocket ---------- */
 const SERVER_URL='';   // leave empty when the game is served by the Ringout Rumble server (same address)
