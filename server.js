@@ -86,8 +86,23 @@ const CORS={'access-control-allow-origin':'*','access-control-allow-headers':'co
 const json=(res,code,o)=>{res.writeHead(code,{'content-type':'application/json','cache-control':'no-store',...CORS});res.end(JSON.stringify(o))};
 function body(req){return new Promise((res,rej)=>{let s='';req.on('data',c=>{s+=c;if(s.length>2048){rej(new Error('big'));req.destroy()}});req.on('end',()=>{try{res(JSON.parse(s||'{}'))}catch(e){rej(e)}});req.on('error',rej)})}
 const bearer=req=>readToken((req.headers.authorization||'').replace(/^Bearer /,''));
+/* ---------- live stats: unique visitors today (saved in the database) + active-now (heartbeats) ---------- */
+const seen=new Map(),pingHits=new Map();let vDay='',vCount=0,vDirty=false;
+const dayKey=()=>new Date().toISOString().slice(0,10);
+async function vSync(){const d=dayKey();if(vDay===d)return;if(vDay&&vDirty){vDirty=false;try{await db.run('setMeta',['visits:'+vDay,String(vCount)])}catch(e){}}vDay=d;vCount=0;try{vCount=+((await db.get('getMeta',['visits:'+d]))?.v)||0}catch(e){}}
+setInterval(()=>{if(vDirty&&vDay){vDirty=false;db.run('setMeta',['visits:'+vDay,String(vCount)]).catch(()=>{vDirty=true})}},20000).unref();
+setInterval(()=>pingHits.clear(),60000).unref();
+function activeNow(){const n=Date.now();for(const [k,t] of seen)if(n-t>75000)seen.delete(k);return seen.size}
+async function stats(){await vSync();return {today:vCount,online:Math.max(activeNow(),clients.size),players:clients.size,day:vDay}}
 async function api(req,res,url){
  try{
+  if(url.pathname==='/api/stats'&&req.method==='GET')return json(res,200,await stats());
+  if(url.pathname==='/api/ping'&&req.method==='POST'){
+   const ip=clientIp(req),h=pingHits.get(ip)||0;pingHits.set(ip,h+1);if(h>40)return json(res,429,{error:'slow down'});
+   const b=await body(req),id=String(b.id||'');if(!/^[a-z0-9]{8,32}$/.test(id))return json(res,400,{error:'bad id'});
+   if(seen.size<20000||seen.has(id))seen.set(id,Date.now());
+   await vSync();if(b.nw===1){vCount++;vDirty=true}
+   return json(res,200,await stats())}
   if(req.method==='POST'&&(url.pathname==='/api/register'||url.pathname==='/api/login')){
    if(limited(clientIp(req)))return json(res,429,{error:'Too many attempts. Try again in a few minutes.'});
    const b=await body(req),name=String(b.name||'').trim(),pw=String(b.password||'');

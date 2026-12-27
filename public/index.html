@@ -73,6 +73,11 @@ label{display:block;font-size:13px;color:var(--mute)}
 .coinpill{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:5;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);font:400 16px var(--display);cursor:pointer}
 .coinpill i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--gold) 55%,#c98a10);box-shadow:0 0 10px color-mix(in srgb,var(--gold) 60%,transparent)}
 body.playing .coinpill{display:none}
+.live{position:absolute;left:14px;bottom:10px;display:flex;gap:14px;align-items:center;font-size:13px;color:var(--mute);background:#0d0a1ecc;border:1px solid #ffffff22;border-radius:999px;padding:6px 14px;z-index:3}
+.live b{color:#fff;font-variant-numeric:tabular-nums}.live .dot{width:9px;height:9px;border-radius:50%;background:#35e08a;box-shadow:0 0 8px #35e08a;animation:lp 1.6s infinite;display:inline-block;margin-right:6px}
+@keyframes lp{50%{opacity:.35}}
+body.playing .live{display:none}
+@media (max-width:700px){.live{font-size:11px;gap:8px;padding:5px 10px;left:8px;bottom:6px}}
 .ftag{position:absolute;bottom:2px;right:6px;font-size:11px;color:var(--mute);opacity:.7}
 body.playing .ftag{display:none}
 /* ---- legend select ---- */
@@ -257,6 +262,7 @@ body.mobile .bar button{font-size:11px;padding:4px 7px}
         <button id="openChallenges">Challenges<span class="badge" id="chBadge" hidden>0</span></button><button id="openLocker">Locker</button><button id="openSettings">Settings</button><button id="openControls">Controls</button>
       </div>
     </div>
+    <div class="live" id="liveStats" hidden aria-live="off"><span><i class="dot"></i><b id="lsOn">0</b> online now</span><span><b id="lsToday">0</b> visits today</span></div>
     <span class="ftag">Ringout Rumble · Dec 2026</span>
   </section>
 
@@ -3719,6 +3725,20 @@ $('#onCpu').onclick=()=>{toast('Matchmaking cancelled');playNow()};
 $('#onLeave').onclick=()=>{onRaw({t:'leave'});queueClear();Object.assign(ONL,{role:null,code:'',peer:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false});clearInterval(onPing);onStatus('Left the room.');onlineUI();refresh()};
 $('#onUrl').value=store.get('rr-server','');
 $('#onSave').onclick=()=>{const v=$('#onUrl').value.trim();store.set('rr-server',v);onlineDisconnect();onStatus(v?'Server saved.':'Using this site as the server.');onlineUI()};
+
+/* ---------- live counters: visitors today + playing now (heartbeat to the server; hidden if the server can't be reached) ---------- */
+(()=>{
+ const base=()=>{const b=apiBase();if(b)return b;return /(^|\.)itch\.(io|zone)$/.test(location.hostname)?'https://ringout-rumble.onrender.com':''};
+ let vid=store.get('rr-vid','');if(!/^[a-z0-9]{8,32}$/.test(vid)){vid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');store.set('rr-vid',vid)}
+ const today=new Date().toISOString().slice(0,10);let fresh=store.get('rr-vday','')!==today,fails=0;
+ const show=j=>{if(!j||typeof j.today!=='number')return;$('#lsOn').textContent=Math.max(1,j.online|0).toLocaleString();$('#lsToday').textContent=j.today.toLocaleString();$('#liveStats').hidden=false};
+ async function beat(){
+  const b=base();if(!b||document.hidden||fails>4)return;
+  try{const r=await fetch(b+'/api/ping',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:vid,nw:fresh?1:0})});
+   if(!r.ok)throw 0;const j=await r.json();if(fresh){fresh=false;store.set('rr-vday',today)}fails=0;show(j)}catch(e){fails++}
+ }
+ beat();setInterval(beat,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
+})();
 </script>
 
 </body>
