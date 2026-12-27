@@ -1,7 +1,7 @@
 # Free hosting: Render (server) + Turso (database) + itch.io (optional)
 
 Everything below has a free plan. You need a GitHub account, and you do not need a domain name.
-Your game will live at an address like `https://ringout-rumble.onrender.com`.
+Your game will live at an address like `https://ringout-rumble-y1i4.onrender.com`.
 
 Why two services: Render's free server forgets its files whenever it restarts, so accounts and ranks are kept in a free
 online database (Turso) instead. Without it, players would lose their accounts every time the server sleeps.

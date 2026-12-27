@@ -3298,7 +3298,7 @@ function controlsHint(){
 }
 
 /* ---------- sharing a result ---------- */
-const HOME_URL='https://ringout-rumble.onrender.com/';   // the public address people can type; used when the game runs somewhere else (itch.io, localhost)
+const HOME_URL='https://ringout-rumble-y1i4.onrender.com/';   // the public address people can type; used when the game runs somewhere else (itch.io, localhost)
 function shareLine(){
  const w=M.over;
  if(w==='Draw')return 'My Ringout Rumble match ended in a draw!';
@@ -3730,7 +3730,7 @@ $('#onSave').onclick=()=>{const v=$('#onUrl').value.trim();store.set('rr-server'
 
 /* ---------- live counters: visitors today + playing now (heartbeat to the server; hidden if the server can't be reached) ---------- */
 (()=>{
- const base=()=>{const b=apiBase();if(b)return b;return /(^|\.)itch\.(io|zone)$/.test(location.hostname)?'https://ringout-rumble.onrender.com':''};
+ const base=()=>{const b=apiBase();if(b)return b;return /(^|\.)itch\.(io|zone)$/.test(location.hostname)?'https://ringout-rumble-y1i4.onrender.com':''};
  let vid=store.get('rr-vid','');if(!/^[a-z0-9]{8,32}$/.test(vid)){vid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');store.set('rr-vid',vid)}
  const today=new Date().toISOString().slice(0,10);let fresh=store.get('rr-vday','')!==today,fails=0;
  const show=j=>{if(!j||typeof j.today!=='number')return;$('#lsOn').textContent=Math.max(1,j.online|0).toLocaleString();$('#lsToday').textContent=j.today.toLocaleString();$('#liveStats').hidden=false};
