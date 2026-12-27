@@ -310,6 +310,30 @@ button:hover:not(:disabled){border-color:var(--gold);box-shadow:0 0 0 1px var(--
 .coinpill{border-left-color:var(--gold)}
 .map[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 22px #ffc94099}
 body::after{opacity:.12}
+
+/* ===== HOME SCREEN LAYOUT v2: logo + countdown left, grouped mode tiles right ===== */
+#homeScreen{grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center}
+#mode{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-content:center;max-width:720px}
+#mode .grp{grid-column:1/-1;margin:8px 0 0;font:400 12px var(--display);letter-spacing:.32em;color:var(--gold);text-transform:uppercase;display:flex;align-items:center;gap:12px}
+#mode .grp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+#mode .mbtn{grid-template-columns:38px 1fr;padding:clamp(8px,1.5vh,14px) 14px;min-width:0;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#mode .mbtn.hero{grid-column:1/-1;padding:clamp(12px,2.2vh,22px) 18px}
+#mode .mbtn.wide{grid-column:1/-1}
+#mode .mbtn svg{width:32px;height:32px}
+#mode .mbtn b{font-size:clamp(14px,1.5vw,19px)}
+#mode .mbtn.hero b{font-size:clamp(20px,2.4vw,30px)}
+#mode .mbtn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd{margin:10px 0 2px;padding:10px 14px 12px;border:1px solid var(--line);border-left:4px solid var(--gold);background:linear-gradient(160deg,#171a3cf0,#0b0e24f2);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);max-width:380px}
+.cdt{font:400 11px var(--display);letter-spacing:.3em;color:var(--gold);margin-bottom:6px}
+.cdn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.cdn b{display:block;font:400 clamp(26px,3.2vw,38px)/1 var(--display);color:#fff6d6;text-shadow:0 0 16px #ffc94088;font-variant-numeric:tabular-nums}
+.cdn i{display:block;font:500 10px var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-style:normal;margin-top:2px}
+.cd.final{border-left-color:#fff;animation:cdp 1s ease-in-out infinite}
+.cd.final .cdn b{color:#fff;text-shadow:0 0 24px #ffc940}
+.cd.done .cdn{display:none}.cd.done .cdt{font-size:clamp(14px,1.8vw,20px);letter-spacing:.14em;margin:0;color:#fff2c0;text-shadow:0 0 18px #ffc940}
+@keyframes cdp{50%{box-shadow:0 0 28px #ffc94066}}
+@media (max-width:900px){#homeScreen{grid-template-columns:1fr;gap:12px;align-content:start;overflow-y:auto}#mode{max-width:none}.homeL{padding-left:0}}
+@media (max-width:520px){#mode{grid-template-columns:1fr}#mode .mbtn.wide,#mode .mbtn.hero{grid-column:auto}}
 </style>
 
 <div class="aurora"></div><canvas id="fw" aria-hidden="true"></canvas><div class="snow"></div><div class="lights"></div>
@@ -320,19 +344,20 @@ body::after{opacity:.12}
     <canvas id="bgc" width="960" height="540" aria-hidden="true"></canvas>
     <div class="homeL">
       <div class="logo"><span class="l1">RINGOUT</span><span class="l2">RUMBLE</span></div><div class="nyb">&#9733; NEW YEAR PATCH 2027 &#9733;</div>
-      <nav id="mode" aria-label="Game modes">
-        <button class="mbtn now" data-v="now" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M14 9l17 11-17 11z"/></svg><b>Play now</b><small>One tap: you vs a CPU on a random map</small></button>
-        <button class="mbtn" data-v="cpu" style="--c:var(--p1)" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M8 32 28 8M32 32 12 8M28 8l4-1-1 4M12 8 8 7l1 4"/><circle cx="20" cy="20" r="2"/></svg><b>Vs CPU</b><small>Fight the computer, three levels</small></button>
-        <button class="mbtn" data-v="2p" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="13" r="5"/><circle cx="28" cy="13" r="5"/><path d="M4 32c0-6 4-10 8-10s8 4 8 10M20 32c0-6 4-10 8-10s8 4 8 10"/></svg><b>2 Players</b><small>Same screen, keyboard or pads</small></button>
-        <button class="mbtn" data-v="ffa" style="--c:var(--p3)" aria-pressed="false"><svg viewBox="0 0 40 40"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></svg><b>Free-for-all</b><small>Up to 4 fighters, last one standing</small></button>
-        <button class="mbtn" data-v="foot" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 13l6 4-2 7h-8l-2-7zM20 13V6M26 17l8-3M24 24l5 6M16 24l-5 6M14 17l-8-3"/></svg><b>Football</b><small>New Year event: 1v1 or 2v2 with your legends</small></button>
-        <button class="mbtn" data-v="online" style="--c:var(--cyan)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M6 20h28M20 6c-7 7-7 21 0 28M20 6c7 7 7 21 0 28"/></svg><b>Online</b><small>Ranked and friends</small></button>
-        <button class="mbtn" data-v="train" style="--c:var(--p4)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="2"/></svg><b>Training</b><small>Dummy, hitboxes and a how-to-play</small></button>
-      </nav>
+      <div class="cd" id="cd" hidden aria-live="off"><div class="cdt" id="cdT">COUNTDOWN TO 2027</div><div class="cdn" id="cdN"><div><b id="cdD">00</b><i>days</i></div><div><b id="cdH">00</b><i>hours</i></div><div><b id="cdM">00</b><i>mins</i></div><div><b id="cdS">00</b><i>secs</i></div></div></div>
       <div class="homefoot">
         <button id="openChallenges">Challenges<span class="badge" id="chBadge" hidden>0</span></button><button id="openLocker">Locker</button><button id="openSettings">Settings</button><button id="openControls">Controls</button>
       </div>
     </div>
+    <nav id="mode" aria-label="Game modes">
+        <button class="mbtn now hero" data-v="now" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M14 9l17 11-17 11z"/></svg><b>Play now</b><small>One tap: you vs a CPU on a random map</small></button>
+        <h3 class="grp">Fight</h3>
+        <button class="mbtn" data-v="cpu" style="--c:var(--p1)" aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M8 32 28 8M32 32 12 8M28 8l4-1-1 4M12 8 8 7l1 4"/><circle cx="20" cy="20" r="2"/></svg><b>Vs CPU</b><small>Fight the computer, three levels</small></button><button class="mbtn" data-v="2p" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="13" r="5"/><circle cx="28" cy="13" r="5"/><path d="M4 32c0-6 4-10 8-10s8 4 8 10M20 32c0-6 4-10 8-10s8 4 8 10"/></svg><b>2 Players</b><small>Same screen, keyboard or pads</small></button><button class="mbtn" data-v="ffa" style="--c:var(--p3)" aria-pressed="false"><svg viewBox="0 0 40 40"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></svg><b>Free-for-all</b><small>Up to 4 fighters, last one standing</small></button><button class="mbtn" data-v="train" style="--c:var(--p4)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="2"/></svg><b>Training</b><small>Dummy, hitboxes and a how-to-play</small></button>
+        <h3 class="grp">Football</h3>
+        <button class="mbtn wide" data-v="foot" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 13l6 4-2 7h-8l-2-7zM20 13V6M26 17l8-3M24 24l5 6M16 24l-5 6M14 17l-8-3"/></svg><b>Football</b><small>New Year event: 1v1 or 2v2, same screen</small></button>
+        <h3 class="grp">Online</h3>
+        <button class="mbtn" data-v="online" style="--c:var(--cyan)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M6 20h28M20 6c-7 7-7 21 0 28M20 6c7 7 7 21 0 28"/></svg><b>Fight online</b><small>Ranked and friends</small></button><button class="mbtn" data-v="footonline" style="--c:var(--p2)" aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M6 20h28M20 6c-7 7-7 21 0 28M20 6c7 7 7 21 0 28"/><circle cx="29" cy="11" r="4" fill="currentColor"/></svg><b>Football online</b><small>Friends or quick match, 1v1</small></button>
+      </nav>
     <div class="live" id="liveStats" hidden aria-live="off"><span><i class="dot"></i><b id="lsOn">0</b> online now</span><span><b id="lsToday">0</b> visits today</span></div>
     <span class="ftag">Ringout Rumble · Dec 2026</span>
   </section>
@@ -348,7 +373,7 @@ body::after{opacity:.12}
     <div id="onAcct" hidden>
       <div class="onrow"><b id="acName"></b><span id="acRank" class="rank"></span><span id="acRec"></span><span class="sp"></span><button id="acBoard">Leaderboard</button><button id="acOut">Log out</button></div>
       <div class="onrow">
-        <button id="onQuick">Ranked match</button><button id="onCreate">Create room</button>
+        <span class="seg" id="onGame" role="group" aria-label="Game"><button type="button" data-g="fight" aria-pressed="true">Fight</button><button type="button" data-g="foot" aria-pressed="false">Football</button></span><button id="onQuick">Ranked match</button><button id="onCreate">Create room</button>
         <input id="onCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="onJoin">Join</button>
         <button id="onLeave" hidden>Leave room</button><button id="onCpu" hidden>Fight a CPU instead</button>
       </div>
@@ -2886,21 +2911,21 @@ function setDevice(isMobile){
  if(mobile&&mode==='2p')mode='cpu';
  fixSlots();releaseTouch();
  const c=$('#bgc');if(c){c.width=mobile?640:1280;c.height=mobile?360:720}
- for(const b of $('#mode').children){b.setAttribute('aria-pressed',b.dataset.v===mode);b.disabled=mobile&&b.dataset.v==='2p'}
+ for(const b of $('#mode').querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===mode);b.disabled=mobile&&b.dataset.v==='2p'}
  if(!$('#legendScreen').hidden)refresh();
 }
 
 /* ---------- home ---------- */
 function refreshHome(){
  $('#coinN').textContent=PROG.coins;const n=unclaimedCount(),b=$('#chBadge');b.hidden=!n;b.textContent=n;
- for(const m of $('#mode').children)m.disabled=mobile&&m.dataset.v==='2p';
+ for(const m of $('#mode').querySelectorAll('button'))m.disabled=mobile&&m.dataset.v==='2p';
 }
 function setMode(v,stay){
  mode=v;active=0;fixSlots();onlineMode(v==='online');if(v!=='online')loadStocks();
- for(const b of $('#mode').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+ for(const b of $('#mode').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===v);
  if(v!=='online'&&!stay)show('legends');
 }
-$('#mode').onclick=e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;if(bt.dataset.v==='now'){playNow();return}setMode(bt.dataset.v)};
+$('#mode').onclick=e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;if(bt.dataset.v==='now'){playNow();return}if(bt.dataset.v==='footonline'){ONL.game='foot';setMode('online');return}if(bt.dataset.v==='online')ONL.game='fight';setMode(bt.dataset.v)};
 $('#openChallenges').onclick=()=>show('challenges');$('#openLocker').onclick=()=>show('locker');$('#openSettings').onclick=()=>show('settings');
 $('#openControls').onclick=()=>{rebinding=null;drawKeys();show('controls')};
 $('#coinPill').onclick=()=>show('locker');
@@ -2908,7 +2933,7 @@ for(const b of document.querySelectorAll('[data-back]'))if(!b.onclick)b.addEvent
  const id=b.id;
  if(id==='lBack')show(ONL.on?'online':'home');
  else if(id==='back')show('legends');
- else if(id==='onBack'){onlineMode(false);mode='cpu';for(const x of $('#mode').children)x.setAttribute('aria-pressed',x.dataset.v===mode);show('home')}
+ else if(id==='onBack'){onlineMode(false);mode='cpu';for(const x of $('#mode').querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.v===mode);show('home')}
  else if(id==='ctlBack'){rebinding=null;show(prevScreen==='settings'?'settings':'home')}
  else show('home');
 });
@@ -3085,11 +3110,12 @@ function refresh(){
   const who=act.filter(i=>(ONL.on&&i===1?(ONL.oppDef?ONL.oppDef.name:null):slots[i].n)===n);
   who.forEach((i,k)=>{if(!k)b.classList.add('sel'+(mode==='foot'?Math.max(0,posOf(i))%2:Math.max(0,posOf(i))));if(k<2){const g=document.createElement('i');g.className='tg';g.style.background=colOf(i);g.textContent=ONL.on?(i?'OPP':'YOU'):tagOf(i).replace('CPU ','C');g.style.fontStyle='normal';b.append(g)}});
  }
- $('#lTitle').textContent={cpu:'CHOOSE YOUR LEGEND',['2p']:'PICK YOUR LEGENDS',ffa:'FREE-FOR-ALL: 3 TO 4 FIGHTERS',foot:footFmt===2?'FOOTBALL 2 VS 2: RED PICKS 1 AND 3, GREEN 2 AND 4':'FOOTBALL 1 VS 1: PICK YOUR LEGENDS',train:'TRAINING: PICK YOUR LEGEND',online:'ONLINE: PICK YOUR LEGEND'}[mode]||'CHOOSE YOUR LEGEND';
+ $('#lTitle').textContent={cpu:'CHOOSE YOUR LEGEND',['2p']:'PICK YOUR LEGENDS',ffa:'FREE-FOR-ALL: 3 TO 4 FIGHTERS',foot:footFmt===2?'FOOTBALL 2 VS 2: RED PICKS 1 AND 3, GREEN 2 AND 4':'FOOTBALL 1 VS 1: PICK YOUR LEGENDS',train:'TRAINING: PICK YOUR LEGEND',online:ONL.game==='foot'?'ONLINE FOOTBALL: PICK YOUR LEGEND':'ONLINE: PICK YOUR LEGEND'}[mode]||'CHOOSE YOUR LEGEND';
  renderSlots();paintInfo();
  const nt=slotNotes(),tm=$('#toMaps'),stk=$('#stocks');
  $('#legNote').textContent=nt[0]||'';
- stk.parentElement.hidden=mode==='train'||mode==='foot';$('#fmtRow').hidden=mode!=='foot';$('#fmt').value=String(footFmt);$('#spdRow').hidden=mode!=='foot';$('#spd').value=String(footSpd);$('#pitRow').hidden=mode!=='foot';$('#pit').value=String(footPit);
+ const onFoot=mode==='online'&&ONL.game==='foot'&&ONL.role==='host';
+ stk.parentElement.hidden=mode==='train'||mode==='foot'||(mode==='online'&&ONL.game==='foot');$('#fmtRow').hidden=mode!=='foot';$('#fmt').value=String(footFmt);$('#spdRow').hidden=!(mode==='foot'||onFoot);$('#spd').value=String(footSpd);$('#pitRow').hidden=!(mode==='foot'||onFoot);$('#pit').value=String(footPit);
  if(!ONL.on){tm.disabled=mode==='ffa'&&activeSlots().length<3;tm.textContent=mode==='foot'?'KICK OFF!':'CHOOSE MAP'}
  else onlineSync();
 }
@@ -3557,7 +3583,7 @@ const SHN=Object.keys(SH);
 const EFF=['none','glitter','crackle','strobe','tail','split','swirl','sparkle2'];
 // total variants: shapes x palettes x effects x sizes(3) x motion(4 launch types x 2 wind)
 window.__fwVariants=SHN.length*NP*EFF.length*3*8;
-const rk=[],pt=[],fx=[];let next=.2,last=performance.now(),clock=0,finale=22;
+const rk=[],pt=[],fx=[];let next=.2,last=performance.now(),clock=0,finale=22,rate=1;
 // ---------- launch styles ----------
 function newShow(){const sh=Math.random()<.04?'text':pick(SHN.filter(s=>s!=='text'));return{shape:sh,pal:colorFn(R()*NP|0),eff:pick(EFF),size:pick([.7,1,1.35]),rot:R()*TAU,spin:rr(-1.4,1.4)*(R()<.45?1:0),drag:sh==='willow'?1.4:rr(.2,.7),life:sh==='willow'?rr(2.2,3.2):rr(1.1,1.9),grav:sh==='willow'?60:rr(35,80)}}
 function launch(opts){const o=opts||{},style=o.style||pick(['straight','straight','curve','wobble','fan']),px=o.x!==undefined?o.x:W*rr(.1,.9),ty=H*rr(.1,.45),show=o.show||newShow();
@@ -3573,11 +3599,12 @@ function burst(x0,y0,show,scale){if(show.shape==='text')show=Object.assign({},sh
  fx.push({x:x0,y:y0,t:0,dur:.35,flash:true,c:'#fff3b0',r:60*dpr*show.size});
  if(show.eff==='crackle')setTimeout(()=>{for(let i=0;i<22;i++){const a=R()*TAU,v=rr(30,120)*dpr;pt.push({x:x0+Math.cos(a)*base*.7,y:y0+Math.sin(a)*base*.7,px:x0,py:y0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,dec:2.4,c:'#ffffff',s:1.4*dpr,drag:1,grav:40*dpr,eff:'none',spin:0,sec:0,tail:false})}},650)}
 function sparkAt(p,n,c,sp){for(let i=0;i<n;i++){const a=R()*TAU,v=rr(.3,1)*sp*dpr;pt.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,dec:rr(1.6,2.8),c,s:rr(.8,1.5)*dpr,drag:1.2,grav:50*dpr,eff:'none',spin:0,sec:0,tail:false})}}
+function bigFinale(){for(let i=0;i<9;i++)setTimeout(()=>launch({x:W*(.08+i*.105),style:'straight'}),i*160);setTimeout(()=>{launch({x:W*.5,show:Object.assign(newShow(),{shape:'text',size:1.35,eff:'none'})})},1700)}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(document.body.classList.contains('playing')){x.clearRect(0,0,W,H);requestAnimationFrame(frame);return}
  clock+=dt;x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
- next-=dt;if(next<=0){launch();if(R()<.4)launch();if(R()<.08)fountain();next=rr(.45,1.15)}
- finale-=dt;if(finale<=0){finale=rr(28,40);for(let i=0;i<9;i++)setTimeout(()=>launch({x:W*(.08+i*.105),style:'straight'}),i*160);setTimeout(()=>{launch({x:W*.5,show:Object.assign(newShow(),{shape:'text',size:1.35,eff:'none'})})},1700)}
+ next-=dt;if(next<=0){launch();if(R()<.4)launch();if(R()<.08)fountain();next=rr(.45,1.15)/rate}
+ finale-=dt;if(finale<=0){finale=rr(28,40)/(rate>1?3:1);bigFinale()}
  // rockets: moving paths with sparkle trails
  for(let i=rk.length-1;i>=0;i--){const r=rk[i];r.t+=dt;if(r.t<0)continue;
   if(r.style==='curve'){r.vx+=Math.sin(r.t*2.2+r.ph)*140*dpr*dt}else if(r.style==='wobble'){r.vx=Math.sin(r.t*r.tw*2+r.ph)*90*dpr}
@@ -3602,8 +3629,23 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(p.tail){x.lineWidth=p.s*1.2;x.beginPath();x.moveTo(p.px-p.vx*.02,p.py-p.vy*.02);x.lineTo(p.x,p.y);x.stroke()}
   else{x.beginPath();x.arc(p.x,p.y,p.s*(.6+.4*a),0,TAU);x.fill()}}
  x.globalAlpha=1;if(pt.length>2600)pt.splice(0,pt.length-2600);requestAnimationFrame(frame)}
-window.__fw={launch,burst:(sh)=>burst(W/2,H/3,Object.assign(newShow(),{shape:sh}),1),shapes:SHN,effects:EFF,count:()=>pt.length,variants:window.__fwVariants};
+window.__fw={finale:bigFinale,rate:v=>{rate=v},launch,burst:(sh)=>burst(W/2,H/3,Object.assign(newShow(),{shape:sh}),1),shapes:SHN,effects:EFF,count:()=>pt.length,variants:window.__fwVariants};
 requestAnimationFrame(frame);
+
+// ---------- countdown to 2027 (device local time) ----------
+const cd=document.getElementById('cd');if(cd){
+ const T=new Date(2027,0,1,0,0,0).getTime(),HIDE=new Date(2027,0,4,0,0,0).getTime(),p2=n=>String(n).padStart(2,'0');let st='',fired=false;
+ function tick(){const now=Date.now(),d=T-now;
+  if(now>=HIDE){cd.hidden=true;return}
+  cd.hidden=false;
+  if(d<=0){if(st!=='done'){st='done';cd.className='cd done';document.getElementById('cdT').textContent='HAPPY NEW YEAR 2027!';window.__fw.rate(2.2)}
+   if(!fired&&now-T<60000){fired=true;window.__fw.finale()}return}
+  const s=Math.floor(d/1000),D=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;
+  document.getElementById('cdD').textContent=p2(D);document.getElementById('cdH').textContent=p2(H);document.getElementById('cdM').textContent=p2(M);document.getElementById('cdS').textContent=p2(S);
+  const fin=d<=10000,near=d<=300000;if((fin?'final':near?'near':'norm')!==st){st=fin?'final':near?'near':'norm';cd.className='cd'+(fin?' final':'');document.getElementById('cdT').textContent=fin?'HAPPY NEW YEAR IN':'COUNTDOWN TO 2027';window.__fw.rate(fin?3:near?1.6:1)}
+ }
+ tick();setInterval(tick,250);
+}
 })();
 
 /* ---------- online play: accounts, ranks, deterministic lockstep over a websocket ---------- */
@@ -3616,7 +3658,7 @@ const onSend=d=>onRaw({t:'m',d});
 const encIn=o=>KEYS.reduce((b,k,i)=>b|(o[k]?1<<i:0),0);
 const decIn=b=>Object.fromEntries(KEYS.map((k,i)=>[k,!!(b&1<<i)]));
 const onStatus=t=>{$('#onStatus').textContent=t};
-Object.assign(ONL,{user:null,oppUser:null,ranked:false,myReady:false,oppReady:false,rated:null,reported:false,token:store.get('rr-token','')});
+Object.assign(ONL,{game:'fight',sentGame:'',user:null,oppUser:null,ranked:false,myReady:false,oppReady:false,rated:null,reported:false,token:store.get('rr-token','')});
 const rankChip=(el,u)=>{el.textContent=u?`${u.tier} ${u.rating}`:'';el.className='rank'+(u?' '+u.tier:'')};
 function onWho(i){
  const u=i===0?ONL.user:ONL.peer?ONL.oppUser:null;
@@ -3675,8 +3717,13 @@ async function showBoard(){
 /* ----- lobby state ----- */
 let onQT=0;
 const queueClear=()=>{clearTimeout(onQT);ONL.q=ONL.qLong=false};
+function gameUI(){
+ const f=ONL.game==='foot';for(const b of $('#onGame').children)b.setAttribute('aria-pressed',b.dataset.g===ONL.game);
+ $('#onQuick').textContent=f?'Quick match':'Ranked match';
+ $('#onRoom').firstChild.textContent=f?'Room code ':'Room code ';
+}
 function onlineUI(){
- const inRoom=!!ONL.role;
+ const inRoom=!!ONL.role;gameUI();for(const b of $('#onGame').children)b.disabled=inRoom||!!ONL.q;
  $('#onCpu').hidden=!(ONL.q&&ONL.qLong);
  $('#onRoom').hidden=!ONL.code||ONL.ranked;$('#onRoomCode').textContent=ONL.code;
  $('#onLeave').hidden=!inRoom;
@@ -3685,7 +3732,9 @@ function onlineUI(){
 function onlineSync(){
  if(mode!=='online')return;
  const host=ONL.role==='host',tm=$('#toMaps');
- if(ONL.ranked&&ONL.peer){tm.disabled=false;tm.textContent=ONL.myReady?'READY ✓ (TAP TO CANCEL)':'READY'}
+ if(ONL.peer&&host&&ONL.sentGame!==ONL.game){ONL.sentGame=ONL.game;onSend({k:'game',g:ONL.game})}
+ if(ONL.game==='foot'&&ONL.peer){tm.disabled=!(host&&ONL.oppDef);tm.textContent=host?'KICK OFF!':'HOST KICKS OFF'}
+ else if(ONL.ranked&&ONL.peer){tm.disabled=false;tm.textContent=ONL.myReady?'READY ✓ (TAP TO CANCEL)':'READY'}
  else{tm.disabled=!(ONL.peer&&host);tm.textContent=host?(ONL.peer?'CHOOSE MAP':'WAITING FOR OPPONENT'):(ONL.role?'HOST CHOOSES MAP':'JOIN A ROOM FIRST')}
  $('#stocks').disabled=ONL.role==='guest'||ONL.ranked;
  if(ONL.ranked)$('#stocks').value='3';
@@ -3699,7 +3748,7 @@ function onlineMode(on){
   if(!srvUrl())onStatus('No server found. Open Advanced and enter one.');
   else if(!ONL.user){onStatus('Log in or sign up to play online.');restoreSession()}
   setUser(ONL.user);
- }else{onlineDisconnect();ONL.oppDef=null;$('#toMaps').disabled=false;$('#toMaps').textContent='CHOOSE MAP';$('#stocks').disabled=false}
+ }else{onlineDisconnect();ONL.game='fight';ONL.oppDef=null;$('#toMaps').disabled=false;$('#toMaps').textContent='CHOOSE MAP';$('#stocks').disabled=false}
 }
 let onTries=0,onPending=[],onHB=0,onPing=0;
 function onlineConnect(then){
@@ -3724,18 +3773,18 @@ function openSocket(url){
 function onlineDisconnect(){
  clearInterval(onHB);clearInterval(onPing);onPending=[];queueClear();
  if(ONL.ws){const w=ONL.ws;ONL.ws=null;w.onclose=null;try{w.close()}catch(e){}}
- Object.assign(ONL,{state:'off',role:null,code:'',peer:false,match:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false,sentPick:''});
+ Object.assign(ONL,{state:'off',role:null,code:'',peer:false,match:false,oppDef:null,oppUser:null,ranked:false,myReady:false,oppReady:false,sentPick:'',sentGame:''});
 }
 function onServerMsg(m){
  switch(m.t){
   case 'authed':ONL.state='authed';setUser(cleanUser(m.user));onStatus('Connected.');{const q=onPending;onPending=[];q.forEach(f=>f())}break;
   case 'joined':queueClear();ONL.role=m.role;ONL.code=m.code;ONL.ranked=!!m.ranked;ONL.peer=false;ONL.oppDef=null;ONL.oppUser=null;ONL.sentPick='';ONL.myReady=ONL.oppReady=false;
    if(!ONL.ranked)onStatus(m.role==='host'?`Room ${m.code} is open. Waiting for a friend…`:`Joined room ${m.code}.`);break;
-  case 'queued':queueClear();ONL.q=true;onStatus('Searching for a ranked opponent…');
-   onQT=setTimeout(()=>{if(ONL.q&&!ONL.peer){ONL.qLong=true;onStatus('No opponent yet. Keep waiting, or fight a CPU while ranked is quiet.');onlineUI()}},10000);break;
-  case 'peer':queueClear();ONL.peer=true;ONL.oppDef=null;ONL.oppUser=cleanUser(m.user);ONL.ranked=!!m.ranked;ONL.sentPick='';ONL.rtt=0;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);
+  case 'queued':queueClear();ONL.q=true;onStatus(m.g==='foot'?'Searching for a football opponent…':'Searching for a ranked opponent…');
+   onQT=setTimeout(()=>{if(ONL.q&&!ONL.peer){if(ONL.game==='foot'){onStatus('No opponent yet. Keep waiting, or share a room code with a friend.');return}ONL.qLong=true;onStatus('No opponent yet. Keep waiting, or fight a CPU while ranked is quiet.');onlineUI()}},10000);break;
+  case 'peer':queueClear();ONL.sentGame='';ONL.peer=true;ONL.oppDef=null;ONL.oppUser=cleanUser(m.user);ONL.ranked=!!m.ranked;ONL.sentPick='';ONL.rtt=0;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);
    onPing=setInterval(()=>onSend({k:'ping',t:performance.now()}),1500);onSend({k:'ping',t:performance.now()});
-   onStatus(ONL.ranked?`Ranked match vs ${ONL.oppUser?.name}. Pick your legend, then press Ready.`:(ONL.role==='host'?'Friend connected. Pick your legend, then choose a map.':'Connected. Pick your legend. The host picks the map.'));break;
+   onStatus(ONL.game==='foot'?`Football vs ${ONL.oppUser?.name}. Pick your legend. The host picks the pitch and kicks off.`:ONL.ranked?`Ranked match vs ${ONL.oppUser?.name}. Pick your legend, then press Ready.`:(ONL.role==='host'?'Friend connected. Pick your legend, then choose a map.':'Connected. Pick your legend. The host picks the map.'));break;
   case 'peerleft':ONL.peer=false;ONL.oppDef=null;ONL.oppUser=null;ONL.myReady=ONL.oppReady=false;clearInterval(onPing);ONL.sentPick='';
    if(m.closed){ONL.role=null;ONL.code='';ONL.ranked=false}
    if(ONL.match)onlineOppGone();
@@ -3761,12 +3810,13 @@ function ratedNote(){
 function onPeerMsg(d){
  switch(d.k){
   case 'pick':{const c=cleanDef(d.def);if(c){ONL.oppDef=c;entered[1]=0}break}
+  case 'game':if(ONL.role==='guest'&&(d.g==='foot'||d.g==='fight')){ONL.game=d.g;gameUI();refresh()}break;
   case 'ready':ONL.oppReady=!!d.v;ONL.oppN=d.n|0;onlineMaybeStart();break;
   case 'ping':onSend({k:'pong',t:d.t});break;
   case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;break}
   case 'start':{if(ONL.role!=='guest'||ONL.match&&!M.over)break;const a=cleanDef(d.defs?.[0]),b=cleanDef(d.defs?.[1]);
    if(!a||!b||!(d.stage>=0&&d.stage<STAGES.length))break;
-   startOnline({defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,12)});break}
+   startOnline({foot:!!d.foot,pitch:clamp(d.pitch|0,0,PITCHES.length-1),ts:clamp(+d.ts||1,.5,1.5),defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,12)});break}
   case 'in':if(ONL.match){if(Array.isArray(d.h))for(let i=0;i<d.h.length&&i<6;i++){const f=d.f-1-i,v=d.h[i]|0;if(v<0||f<0)continue;const e=ONL.inp[f]||(f>ONL.C?(ONL.inp[f]=[undefined,undefined]):null);if(e&&e[1-ONL.my]===undefined){e[1-ONL.my]=v;if(f<ONL.F&&ONL.used[f]!==undefined&&ONL.used[f]!==v)ONL.rb=ONL.rb===null?f:Math.min(ONL.rb,f)}}
   const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
    if(d.f<ONL.F&&ONL.used[d.f]!==undefined&&ONL.used[d.f]!==v)ONL.rb=ONL.rb===null?d.f:Math.min(ONL.rb,d.f)}break;
@@ -3777,6 +3827,7 @@ function onPeerMsg(d){
 }
 function onlineAction(){
  if(!ONL.peer)return;
+ if(ONL.game==='foot'){if(ONL.role==='host')onlineHostStart();return}
  if(ONL.ranked){ONL.myReady=!ONL.myReady;onSend({k:'ready',v:ONL.myReady,n:STAGES.length});onlineMaybeStart();refresh()}
  else if(ONL.role==='host')show('maps');
 }
@@ -3789,7 +3840,7 @@ function onlineCheck(f){
 function simHash(){let h=2166136261;for(const f of M.f)for(const v of [f.x,f.y,f.vx,f.vy,f.pct,f.stocks,f.stun,f.jumps])h=Math.imul(h^(Math.round(v*256)|0),16777619);return h>>>0}
 function onlineHostStart(){
  if(!ONL.peer||ONL.role!=='host'||!ONL.oppDef)return;
- const su={defs:[chosen(0),chosen(1)],stage:ONL.ranked?Math.random()*Math.min(STAGES.length,ONL.oppN||14)|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:Math.max(2,Math.min(12,Math.round(ONL.rtt/2/13.9*.6)+1))};
+const foot=ONL.game==='foot'&&!ONL.ranked,su={foot,pitch:foot?footPit:0,ts:foot?footSpd/100:1,defs:[chosen(0),chosen(1)],stage:foot?0:ONL.ranked?Math.random()*Math.min(STAGES.length,ONL.oppN||14)|0:stageSel,stocks:ONL.ranked?3:+$('#stocks').value,seed:(Math.random()*4294967295)>>>0,D:Math.max(2,Math.min(12,Math.round(ONL.rtt/2/13.9*.6)+1))};
  onSend({k:'start',...su});startOnline(su);
 }
 function onlineHostRestart(){const su={...ONL.setup,seed:(Math.random()*4294967295)>>>0};onSend({k:'start',...su});startOnline(su)}
@@ -3803,7 +3854,8 @@ function startOnline(su){
  ONL.setup=su;ONL.my=ONL.role==='host'?0:1;ONL.D=su.D;ONL.F=0;ONL.inp={};ONL.hs={};ONL.rh={};ONL.desync=false;ONL.myRq=ONL.oppRq=false;ONL.stall=0;ONL.reported=false;ONL.rated=null;
  Object.assign(ONL,{C:-1,rb:null,used:{},snaps:{},hsRaw:{},lastRem:0,maxRem:-1,overF:null,fin:false,MAXR:64,rollbacks:0});
  for(let f=0;f<ONL.D;f++)ONL.inp[f]=[0,0];
- newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);simSeed(su.seed);M.f[ONL.my].dev='auto0';
+ if(su.foot)newFootMatch({defs:su.defs,cpu:[false,false],levels:[1,1],stage:0,stocks:99,level:1,ts:su.ts,pitch:su.pitch});else newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);
+ simSeed(su.seed);M.f[ONL.my].dev='auto0';
  ONL.match=true;down.clear();tapped.clear();releaseTouch();
  document.body.classList.add('playing');$('#overlay').hidden=true;$('#pauseBtn').textContent='Leave';
  cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(loop);
@@ -3812,7 +3864,7 @@ function startOnline(su){
 /* ----- rollback netcode: predict the opponent's input, resimulate when the real one differs ----- */
 const STATIC=new WeakSet();
 function markStatic(x){if(!x||typeof x!=='object'||STATIC.has(x))return;STATIC.add(x);for(const k in x)markStatic(x[k])}
-markStatic(KITS);markStatic(STAGES);markStatic(WEAPONS);markStatic(BUILDS);
+markStatic(KITS);markStatic(STAGES);markStatic(PITCHES);markStatic(PITCH);markStatic(WEAPONS);markStatic(BUILDS);
 function cl(v,seen){
  if(v===null||typeof v!=='object'||STATIC.has(v))return v;
  let c=seen.get(v);if(c)return c;
@@ -3882,7 +3934,8 @@ function onlineLeavePrompt(){overlay('LEAVE THE MATCH?',[['Keep playing',()=>{$(
 $('#onAuth').addEventListener('submit',e=>{e.preventDefault();authSubmit('login')});
 $('#auSignup').onclick=()=>authSubmit('register');
 $('#acOut').onclick=logout;$('#acBoard').onclick=showBoard;
-$('#onQuick').onclick=()=>onlineConnect(()=>{onRaw({t:'quick'});onStatus('Searching for a ranked opponent…')});
+$('#onQuick').onclick=()=>onlineConnect(()=>{onRaw(ONL.game==='foot'?{t:'quick',g:'foot'}:{t:'quick'});onStatus(ONL.game==='foot'?'Searching for a football opponent…':'Searching for a ranked opponent…')});
+$('#onGame').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ONL.game=b.dataset.g;gameUI();onStatus(ONL.game==='foot'?'Football: create a room for a friend, or quick match. Friendly, no rank.':'Fight: ranked match, or create a room for a friend.')};
 $('#onCreate').onclick=()=>onlineConnect(()=>onRaw({t:'create'}));
 $('#onJoin').onclick=()=>{const c=$('#onCode').value.trim().toUpperCase();if(c.length!==4){onStatus('Room codes have 4 letters.');return}onlineConnect(()=>onRaw({t:'join',code:c}))};
 $('#onCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#onJoin').click()});

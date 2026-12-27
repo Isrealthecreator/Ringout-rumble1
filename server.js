@@ -142,7 +142,7 @@ const server=http.createServer((req,res)=>{
 
 /* ---------- websocket (RFC 6455 subset: text frames, ping/pong, close) ---------- */
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11',MAXMSG=8192;
-const clients=new Set(),rooms=new Map(),queue=[];
+const clients=new Set(),rooms=new Map(),queue=[],queueF=[];
 const byUser=new Map();
 function frame(op,payload){
  const len=payload.length;let h;
@@ -210,6 +210,7 @@ function forfeit(room,leaver){ // a player left mid ranked match: trust the rema
 }
 function leaveAll(c){
  const i=queue.findIndex(e=>e.c===c);if(i>=0)queue.splice(i,1);
+ const fi=queueF.indexOf(c);if(fi>=0)queueF.splice(fi,1);
  const r=c.room;if(!r)return;c.room=null;
  if(r.host===c){ // host leaves: room closes
   if(r.guest){forfeitRoom(r,c);r.guest.room=null;r.guest.send({t:'peerleft',closed:true})}
@@ -237,7 +238,12 @@ async function handle(c,m){
   case 'create':leaveAll(c);mkRoom(c,false);break;
   case 'join':{leaveAll(c);const r=rooms.get(String(m.code||'').toUpperCase());
    if(!r)c.send({t:'err',m:'Room not found.'});else if(r.guest||r.host===c)c.send({t:'err',m:'That room is full.'});else seat(r,c);break}
-  case 'quick':{leaveAll(c);queue.push({c,r:c.user.rating,since:Date.now()});c.send({t:'queued'});tryPair();break}
+  case 'quick':{leaveAll(c);
+   if(m.g==='foot'){ // unrated football quick match: first two waiting players are paired
+    queueF.push(c);c.send({t:'queued',g:'foot'});
+    while(queueF.length>=2){const a=queueF.shift(),b=queueF.shift();if(a===b||a.closed||b.closed)continue;const room=mkRoom(a,false);room.g='foot';seat(room,b)}
+    break}
+   queue.push({c,r:c.user.rating,since:Date.now()});c.send({t:'queued'});tryPair();break}
   case 'leave':leaveAll(c);break;
   case 'result':{const r=c.room;if(!r||!r.inMatch||!r.ranked||!r.guest)break;const w=m.w===0||m.w===1?m.w:-1,idx=r.host===c?0:1;
    r.res[idx]=w;if(r.res[0]!==undefined&&r.res[1]!==undefined){if(r.res[0]===r.res[1])finish(r,r.res[0]);else{r.inMatch=false;r.res={};r.host.send({t:'rated',void:true});r.guest.send({t:'rated',void:true})}}break}
