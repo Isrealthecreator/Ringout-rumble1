@@ -409,6 +409,7 @@ body::after{opacity:.12}
       <div class="card"><h2>Display</h2>
         <div class="srow"><span>Picture quality</span><select id="sQuality" aria-label="Picture quality"><option value="auto">Auto</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low (fastest)</option></select></div>
         <div class="srow"><span>Screen shake</span><input type="range" id="sShake" min="0" max="100" aria-label="Screen shake"></div>
+        <div class="srow"><span>Smart camera (football)</span><button class="tog" id="tCam" aria-pressed="true">On</button></div>
         <div class="srow"><span>Flash effects</span><button class="tog" id="tFlash" aria-pressed="true">On</button></div>
         <div class="srow"><span>Name tags over fighters</span><button class="tog" id="tTags" aria-pressed="true">On</button></div>
       </div>
@@ -488,7 +489,7 @@ let aiState=1;const aiSeed=n=>{aiState=n>>>0||1},aiRand=()=>{aiState=(aiState+0x
 const ONL={on:false,ws:null,state:'off',role:null,code:'',peer:false,oppDef:null,match:false,my:0,F:0,D:4,inp:{},hs:{},rh:{},sentPick:'',rtt:0,rq:[false,false],setup:null,stall:0,desync:false,left:false};
 
 /* ---------- player settings (saved in this browser) ---------- */
-const SET=Object.assign({quality:'auto',shake:1,flash:true,tags:true,hitboxes:false,rumble:true,tips:true},store.get('rr-set',{}));
+const SET=Object.assign({quality:'auto',shake:1,cam:true,flash:true,tags:true,hitboxes:false,rumble:true,tips:true},store.get('rr-set',{}));
 const saveSet=()=>store.set('rr-set',SET);
 /* ---------- fighters ---------- */
 const BUILDS={light:{label:'Light: fast, easy to launch',spd:9.2,weight:.98,jump:15.4,power:1.07,jumps:3,size:.92},
@@ -2559,7 +2560,21 @@ function render(){
  x0=Math.max(x0,BLAST.l);x1=Math.min(x1,BLAST.r);y0=Math.max(y0,BLAST.t);y1=Math.min(y1,BLAST.b);
   // football keeps the whole pitch on screen (on phones it sits higher and smaller so the touch buttons clear the goals)
  const foot=!!M.ball,z=clamp(Math.min(W/(x1-x0),Hh/(y1-y0)),.55,mobile?.95:.84);
- if(foot){cam.z=mobile?.8:1;cam.x=640;cam.y=mobile?435:360}
+ if(foot){
+  const z0=mobile?.8:1,x0f=640,y0f=mobile?435:360;
+  if(!SET.cam||M.paused||!M.ball){cam.z=z0;cam.x=x0f;cam.y=y0f;cam.k=1}
+  else{
+   const b=M.ball,spd=Math.hypot(b.vx,b.vy),goalMo=M.goalT>0;
+   let k=M.count>0?1:1.1+Math.min(.12,spd/260),tx=b.x+b.vx*7,ty=b.y-40+b.vy*3;
+   if(goalMo){k=1.2;tx=b.x;ty=b.y-20}
+   else if(M.over){k=1.05;tx=x0f;ty=y0f}
+   if(cam.k===undefined)cam.k=1;
+   cam.k+=(k-cam.k)*(goalMo?.07:.04);cam.tx=(cam.tx===undefined?x0f:cam.tx);cam.ty=(cam.ty===undefined?y0f:cam.ty);
+   cam.tx+=(tx-cam.tx)*.06;cam.ty+=(ty-cam.ty)*.05;
+   const kk=Math.max(1,cam.k),mx=640/z0*(1-1/kk),my=360/z0*(1-1/kk);   // never show past the original full-pitch frame
+   cam.z=z0*kk;cam.x=clamp(cam.tx,x0f-mx,x0f+mx);cam.y=clamp(cam.ty,y0f-my,y0f+my);
+  }
+ }
  else if(!M.paused){const k=z<cam.z?.075:.028;cam.z+=(z-cam.z)*k;cam.x+=((x0+x1)/2-cam.x)*.065;cam.y+=((y0+y1)/2-cam.y)*.065}
  if(!foot)drawBackdrop(g,S,M.bt,cam.x,cam.y);
  const shake=(M.paused||M.over?0:M.shake)*SET.shake,zoom=cam.z*(1+M.punch*(SET.shake?1:0)),nx=M.paused?0:M.nx*SET.shake,ny=M.paused?0:M.ny*SET.shake;
@@ -3314,7 +3329,7 @@ function setTog(id,on){const b=$(id);b.setAttribute('aria-pressed',on);b.textCon
 function syncSettings(){
  $('#vMaster').value=pct(AUD.vol.master);$('#vMusic').value=pct(AUD.vol.music);$('#vSfx').value=pct(AUD.vol.sfx);
  setTog('#tMute',muted);$('#sQuality').value=SET.quality;$('#sShake').value=pct(SET.shake);
- setTog('#tFlash',SET.flash);setTog('#tTags',SET.tags);setTog('#tHit',SET.hitboxes);setTog('#tRumble',SET.rumble);setTog('#tTips',SET.tips);
+ setTog('#tFlash',SET.flash);setTog('#tCam',SET.cam);setTog('#tTags',SET.tags);setTog('#tHit',SET.hitboxes);setTog('#tRumble',SET.rumble);setTog('#tTips',SET.tips);
  for(const b of $('#device').children)b.setAttribute('aria-pressed',(b.dataset.v==='mobile')===mobile);
 }
 for(const [id,k] of [['#vMaster','master'],['#vMusic','music'],['#vSfx','sfx']])$(id).addEventListener('input',e=>{wake();AUD.setVol(k,e.target.value/100)});
@@ -3322,7 +3337,7 @@ $('#vSfx').addEventListener('change',()=>AUD.sfx('hit_l'));
 $('#tMute').onclick=()=>{muted=!muted;AUD.applyMute();setTog('#tMute',muted);$('#muteBtn').textContent='Sound: '+(muted?'off':'on')};
 $('#sQuality').onchange=e=>{SET.quality=e.target.value;saveSet();try{fitCanvas()}catch(x){}};
 $('#sShake').addEventListener('input',e=>{SET.shake=e.target.value/100;saveSet()});
-for(const [id,k] of [['#tFlash','flash'],['#tTags','tags'],['#tHit','hitboxes'],['#tRumble','rumble'],['#tTips','tips']])$(id).onclick=()=>{SET[k]=!SET[k];saveSet();setTog(id,SET[k]);if(k==='rumble'&&SET.rumble)buzz(30)};
+for(const [id,k] of [['#tFlash','flash'],['#tCam','cam'],['#tTags','tags'],['#tHit','hitboxes'],['#tRumble','rumble'],['#tTips','tips']])$(id).onclick=()=>{SET[k]=!SET[k];saveSet();setTog(id,SET[k]);if(k==='rumble'&&SET.rumble)buzz(30)};
 $('#device').onclick=e=>{const v=e.target.dataset.v;if(!v)return;setDevice(v==='mobile');store.set('rr-device',v);syncSettings()};
 $('#setControls').onclick=()=>{rebinding=null;drawKeys();show('controls')};
 {let armed=0;const b=$('#resetProg');b.onclick=()=>{
