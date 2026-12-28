@@ -1247,6 +1247,23 @@ function fadeOut(tr,sec){tr.dead=true;const c=G.c,now=c.currentTime;tr.bus.gain.
 A.music.stop=(fade=.6)=>{try{if(cur){fadeOut(cur,fade);cur=null}A.music.current=null;clearInterval(timer);timer=null}catch(e){}};
 A.music.intensity=v=>{try{if(cur&&!cur.dead&&!cur.T.full)cur.setLevel(cl(v,0,1))}catch(e){}};
 A.duck=(sec=.6,amt=.5)=>{try{if(!G)return;const n=G.c.currentTime,p=G.duck.gain;p.cancelScheduledValues(n);p.setTargetAtTime(1-amt,n,.02);p.setTargetAtTime(1,n+sec,.25)}catch(e){}};
+
+/* ---- stadium crowd: murmur bed that swells near the goals, roar on goals, "ooh" on near misses ---- */
+let CR=null;
+function crowdBuild(){const c=G.c,out=c.createGain();out.gain.value=0;out.connect(G.master);
+ const mk=(f,q,g)=>{const s=c.createBufferSource(),b=c.createBiquadFilter(),v=c.createGain();s.buffer=nbuf(c);s.loop=true;s.playbackRate.value=.8+Math.random()*.3;b.type='bandpass';b.frequency.value=f;b.Q.value=q;v.gain.value=g;s.connect(b);b.connect(v);v.connect(out);s.start();return {b,v}};
+ CR={out,c,lo:mk(420,.5,1),mid:mk(900,.7,.7),hi:mk(2400,.9,.25),lv:0,roar:0};
+ const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.23;lg.gain.value=.12;lfo.connect(lg);lg.connect(out.gain);lfo.start()}
+A._cr=()=>CR;
+A.crowd={
+ set(v){try{if(!G||muted)return;if(!CR)crowdBuild();CR.lv=v;const n=CR.c.currentTime;CR.out.gain.setTargetAtTime(Math.max(0,v)*A.vol.sfx*.5,n,.35);CR.mid.b.frequency.setTargetAtTime(800+v*900,n,.4)}catch(e){}},
+ off(){try{if(CR)CR.out.gain.setTargetAtTime(0,CR.c.currentTime,.25)}catch(e){}},
+ swell(peak,up,down,sweep){try{if(!G||muted||RESIM||!CR&&(crowdBuild(),0))return;const n=CR.c.currentTime,g=CR.out.gain,base=Math.max(.04,CR.lv)*A.vol.sfx*.5;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(peak*A.vol.sfx,n+up);g.linearRampToValueAtTime(base,n+up+down);
+  const f=CR.mid.b.frequency;f.cancelScheduledValues(n);f.setValueAtTime(900,n);f.linearRampToValueAtTime(sweep,n+up);f.linearRampToValueAtTime(900,n+up+down)}catch(e){}},
+ cheer(){A.crowd.swell(1.4,.25,2.8,2200)},
+ ooh(){A.crowd.swell(.7,.35,1.2,520)},
+ groan(){A.crowd.swell(.5,.3,1,380)}
+};
 A.pauseMusic=on=>{try{if(!G)return;const n=G.c.currentTime;G.musF.frequency.setTargetAtTime(on?650:20000,n,.08);G.musV.gain.setTargetAtTime(A.vol.music*MV*(on?.6:1),n,.08)}catch(e){}};
 A.applyMute=()=>{try{if(G)G.master.gain.setTargetAtTime(muted?0:A.vol.master,G.c.currentTime,.03)}catch(e){}};
 A.setVol=(k,v)=>{if(!(k in A.vol))return;A.vol[k]=cl(+v||0,0,1);store.set('rr-vol',A.vol);if(G){const n=G.c.currentTime;if(k==='master')G.master.gain.setTargetAtTime(muted?0:A.vol.master,n,.03);if(k==='music')G.musV.gain.setTargetAtTime(A.vol.music*MV,n,.03);if(k==='sfx')G.sfx.gain.setTargetAtTime(A.vol.sfx,n,.03)}};
@@ -2022,7 +2039,7 @@ function ballWorld(){
   const nx=d>.01?dx/d:0,ny=d>.01?dy/d:-1;
   b.x+=nx*(min-d);b.y+=ny*(min-d);
   const vn=b.vx*nx+b.vy*ny;
-  if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;if(vn<-6){const sd=x0<640?0:1;sfx('armor',b.x);M.shake=Math.max(M.shake,6+Math.min(6,-vn*.25));spark(cx,cy,'#ffffff',10,9);spark(cx,cy,'#ffd86b',8,8);M.barV[sd]=Math.min(9,-vn*.45);M.barT[sd]=0;if(vn<-12)ring(cx,cy,'#fff8ee',70,14)}}
+  if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;if(vn<-6){const sd=x0<640?0:1;sfx('armor',b.x);if(!RESIM)AUD.crowd.ooh();M.shake=Math.max(M.shake,6+Math.min(6,-vn*.25));spark(cx,cy,'#ffffff',10,9);spark(cx,cy,'#ffd86b',8,8);M.barV[sd]=Math.min(9,-vn*.45);M.barT[sd]=0;if(vn<-12)ring(cx,cy,'#fff8ee',70,14)}}
   if(ny<-.7&&Math.abs(b.vy)<2.5)b.vx+=x0<640?.45:-.45;   // nothing rests on top of a goal
  }
 }
@@ -2059,7 +2076,7 @@ function goal(team){
  M.net[team===0?1:0]=Math.max(M.net[team===0?1:0],16);M.netT[team===0?1:0]=0;M.cele=0;
  for(let i=0;i<90;i++)M.fx.push({kind:'chip',x:b.x+rnd(-40,40),y:b.y+rnd(-40,40),vx:rnd(-11,11),vy:rnd(-15,-2),life:rnd(40,90),max:90,col:[PCOL[team],'#ffd86b','#fff8ee'][i%3],size:rnd(6,11),rot:rnd(0,7),vr:rnd(-.3,.3)});
  spark(b.x,b.y,PCOL[team],50,18);ring(b.x,b.y,'#fff8ee',220,30);
- sfx('ko_final',b.x);duck(.9,.55);for(const f of M.f)rumble(f,.8,300);
+ sfx('ko_final',b.x);if(!RESIM)AUD.crowd.cheer();duck(.9,.55);for(const f of M.f)rumble(f,.8,300);
 }
 function footOver(){
  const [a,c]=M.score;
@@ -2809,7 +2826,12 @@ function loop(now){
 }
 // music gets busier as the match heats up: damage on the board, last stocks, nobody left but two
 let musT=0;
-function matchMusic(){if(!M||M.paused||M.over||M.count>0||++musT%20)return;
+function crowdTick(){
+ if(!M||!M.ball||M.paused||ONL.match&&0||!document.body.classList.contains('playing')){AUD.crowd.off();return}
+ const b=M.ball,dg=Math.min(Math.abs(b.x-FB.lineL),Math.abs(b.x-FB.lineR)),near=clamp(1-dg/420,0,1);
+ AUD.crowd.set(M.over?.15:.1+near*.22+Math.min(.1,Math.hypot(b.vx,b.vy)/200))}
+function matchMusic(){if(M&&M.ball&&++musT%12===0)crowdTick();else if(!(M&&M.ball)&&musT%30===0)AUD.crowd.off();
+ if(!M||M.paused||M.over||M.count>0||++musT%20)return;
  let hot=0;for(const f of M.f){if(!f.dead){hot=Math.max(hot,f.pct/160+(f.stocks<=1?.28:0))}}AUD.music.intensity(clamp(.18+hot,0,1))}
 /* ---------- profile: coins, skins, cosmetics, daily challenges, career stats (kept in this browser) ---------- */
 /* renamed legends: move everything saved under an old name (owned skins/cosmetics, equipped looks, play counts) to the new name.
@@ -2969,7 +2991,7 @@ function show(name){
  if(name==='locker')openLocker();
  if(name==='challenges')drawChallenges();
  scrollTo(0,0);
- if(!document.body.classList.contains('playing'))AUD.music.play(MENUMUSIC[name]?homeMusic():'select');
+ if(!document.body.classList.contains('playing'))AUD.crowd.off();if(!document.body.classList.contains('playing'))AUD.music.play(MENUMUSIC[name]?homeMusic():'select');
 }
 function setDevice(isMobile){
  mobile=isMobile;document.body.classList.toggle('mobile',mobile);
@@ -3537,7 +3559,7 @@ function showOver(){
   const rec=recordMatch({level:lastSetup&&lastSetup.levels&&!ONL.match?lastSetup.levels[1]:slots[1].lv,ranked:!!(ONL.match&&ONL.ranked),cpuOnly:mode==='cpu'&&!ONL.match,mult:mode==='2p'||(M.ball&&M.f.every(f=>!f.cpu))?.5:1});
   const t=w==='Draw'?'DRAW!':M.ball?`${TEAMNAME[w.team]} WINS ${M.score[w.team]}-${M.score[1-w.team]}!`:ONL.match?(w===M.f[ONL.my]?'YOU WIN!':'YOU LOSE'):`${w.def.name.toUpperCase()} WINS!`;
   overlay(t,ONL.match?[['Rematch',onlineRematch],['Back to lobby',toMenu],['Share',shareResult]]:[['Rematch',start],['Change legends',()=>toMenu('legends')],['Main menu',()=>toMenu('home')],['Share',shareResult]],resultsNode(rec));
-  if(ONL.match)ratedNote();AUD.music.play('results');
+  if(ONL.match)ratedNote();AUD.music.play('results');AUD.crowd.off();
  },1600);
 }
 $('#pauseBtn').onclick=e=>{e.target.blur();togglePause()};
