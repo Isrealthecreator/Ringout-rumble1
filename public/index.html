@@ -2873,7 +2873,7 @@ function replayTick(){
 }
 function loop(now){
  raf=requestAnimationFrame(loop);
- perfGuard(now-last);acc+=clamp(now-last,0,100)*(M&&M.ball?FB.ts:1);last=now;
+ perfGuard(now-last);acc+=clamp(now-last,0,100)*(M&&M.ball?FB.ts:1)*(ONL.match&&!ONL.fin?onlineRate():1);last=now;
  for(const e of padPoll(now)){if(e.k==='start')togglePause();else if(!(M&&!M.paused&&!M.over))menuPad(e)}
  if(ONL.match){onlineTick();alpha=M.over?1:Math.min(1,acc/(SIMDT));render();matchMusic();return}
  if(RP.on){replayTick();return}
@@ -4060,11 +4060,12 @@ function onPeerMsg(d){
   case 'game':if(ONL.role==='guest'&&(d.g==='foot'||d.g==='fight')){ONL.game=d.g;gameUI();refresh()}break;
   case 'ready':ONL.oppReady=!!d.v;ONL.oppN=d.n|0;onlineMaybeStart();break;
   case 'ping':onSend({k:'pong',t:d.t});break;
-  case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;break}
+  case 'pong':{const r=performance.now()-d.t;ONL.rtt=ONL.rtt?ONL.rtt*.7+r*.3:r;ONL.rttMin=ONL.rttMin?Math.min(r,ONL.rttMin*1.002+.05):r;break}
   case 'start':{if(ONL.role!=='guest'||ONL.match&&!M.over)break;const a=cleanDef(d.defs?.[0]),b=cleanDef(d.defs?.[1]);
    if(!a||!b||!(d.stage>=0&&d.stage<STAGES.length))break;
    startOnline({foot:!!d.foot,pitch:clamp(d.pitch|0,0,PITCHES.length-1),ts:clamp(+d.ts||1,.5,1.5),defs:[a,b],stage:d.stage|0,stocks:clamp(d.stocks|0,1,9),seed:d.seed>>>0,D:clamp(d.D|0,1,12)});break}
-  case 'in':if(ONL.match){if(Array.isArray(d.h))for(let i=0;i<d.h.length&&i<6;i++){const f=d.f-1-i,v=d.h[i]|0;if(v<0||f<0)continue;const e=ONL.inp[f]||(f>ONL.C?(ONL.inp[f]=[undefined,undefined]):null);if(e&&e[1-ONL.my]===undefined){e[1-ONL.my]=v;if(f<ONL.F&&ONL.used[f]!==undefined&&ONL.used[f]!==v)ONL.rb=ONL.rb===null?f:Math.min(ONL.rb,f)}}
+  case 'in':if(ONL.match){{const rn=d.f-ONL.D+(ONL.rttMin||0)/2/SIMDT,a=ONL.F-rn,w=ONL.advW||(ONL.advW=[]);w.push(a);if(w.length>45)w.shift();ONL.adv=Math.min(...w)}   // least-delayed recent packet = truest estimate of how far ahead we run
+   if(Array.isArray(d.h))for(let i=0;i<d.h.length&&i<6;i++){const f=d.f-1-i,v=d.h[i]|0;if(v<0||f<0)continue;const e=ONL.inp[f]||(f>ONL.C?(ONL.inp[f]=[undefined,undefined]):null);if(e&&e[1-ONL.my]===undefined){e[1-ONL.my]=v;if(f<ONL.F&&ONL.used[f]!==undefined&&ONL.used[f]!==v)ONL.rb=ONL.rb===null?f:Math.min(ONL.rb,f)}}
   const e=ONL.inp[d.f]||(ONL.inp[d.f]=[undefined,undefined]),v=d.b|0;e[1-ONL.my]=v;if(d.f>ONL.maxRem){ONL.maxRem=d.f;ONL.lastRem=v}
    if(d.f<ONL.F&&ONL.used[d.f]!==undefined&&ONL.used[d.f]!==v)ONL.rb=ONL.rb===null?d.f:Math.min(ONL.rb,d.f)}break;
   case 'cs':if(ONL.match){ONL.rh[d.f]=d.h;onlineCheck(d.f)}break;
@@ -4103,7 +4104,7 @@ function startOnline(su){
  for(let f=0;f<ONL.D;f++)ONL.inp[f]=[0,0];
  if(su.foot)newFootMatch({defs:su.defs,cpu:[false,false],levels:[1,1],stage:0,stocks:99,level:1,ts:su.ts,pitch:su.pitch});else newMatch(su.defs[0],su.defs[1],su.stage,su.stocks,false,1);
  simSeed(su.seed);M.f[ONL.my].dev='auto0';
- ONL.match=true;down.clear();tapped.clear();releaseTouch();
+ ONL.match=true;ONL.adv=undefined;ONL.advW=[];down.clear();tapped.clear();releaseTouch();
  document.body.classList.add('playing');$('#overlay').hidden=true;$('#pauseBtn').textContent='Leave';
  cancelAnimationFrame(raf);last=performance.now();acc=0;raf=requestAnimationFrame(loop);
  if(mobile)scrollTo(0,0);else $('#arena').scrollIntoView({block:'nearest'});
@@ -4146,6 +4147,7 @@ function doRollback(){
  M.fx=fxKeep;ONL.rollbacks++;
 }
 function sendIn(T,b){const h=[];for(let i=1;i<=6;i++){const e=ONL.inp[T-i];h.push(e&&e[ONL.my]!==undefined?e[ONL.my]:-1)}onSend({k:'in',f:T,b,h})}
+function onlineRate(){const a=ONL.adv||0;return a>2?Math.max(.55,1-(a-2)*.05):a<-3?Math.min(1.2,1+(-a-3)*.03):1}
 function onlineTick(){
  const dt=SIMDT,note=$('#netNote');
  if(ONL.rb!==null&&!ONL.fin)doRollback();
