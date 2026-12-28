@@ -136,6 +136,12 @@ body.playing .ftag{display:none}
 .map span{display:block;padding:6px 8px;font:400 12px var(--display);text-align:left}
 .map[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 22px color-mix(in srgb,var(--gold) 70%,transparent)}
 #vsline{font:400 13px var(--display);color:var(--mute)}
+/* ---- login streak ---- */
+#streak .sthead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#streak .sthead b{font-family:'Russo One',system-ui;font-size:20px;color:var(--gold,#ffc940);display:block}#streak small{opacity:.75}
+.strow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
+.stday{text-align:center;padding:8px 2px;border:1px solid #ffffff22;background:#ffffff0a;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}.stday b{display:block;font-size:16px;margin-top:2px}
+.stday.got{background:#ffc94026;border-color:#ffc94088;color:#ffc940}.stday.today{border-color:#ffc940;box-shadow:0 0 14px #ffc94088;animation:stp 1.2s ease-in-out infinite}.stday.last7{border-color:#ffc94099}.stday.last7 b{color:#ffc940;font-size:18px}
+@keyframes stp{50%{box-shadow:0 0 22px #ffc940cc}}@media(max-width:520px){.stday small{font-size:10px}.stday b{font-size:13px}}
 /* ---- settings / locker / challenges / controls ---- */
 .pagecard{margin:0 auto;width:min(980px,100%)}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
@@ -438,6 +444,7 @@ body::after{opacity:.12}
 
   <section id="chScreen" class="pagecard" hidden>
     <div class="screenhead"><button id="chBack" data-back>Back</button><h2>DAILY CHALLENGES</h2><span class="sp"></span><span class="coins" id="chCoins"></span></div>
+    <div class="card" id="streak"></div>
     <div id="chlist"></div>
     <p id="chReset" style="margin-top:8px"></p>
     <div class="card"><h2>Career</h2><div class="career" id="career"></div></div>
@@ -2877,7 +2884,7 @@ function migrateNames(P){
    delete o[k]}};
  mv(P.owned,':');mv(P.skin);mv(P.cos);mv(P.stats&&P.stats.played);mv(P.daily&&P.daily.legends)}
 const PROG=(()=>{
- const d={coins:0,owned:{},skin:{},cos:{},stats:{matches:0,wins:0,kos:0,deaths:0,dealt:0,hvHits:0,bestCombo:0,ffaWins:0,hardWins:0,flawless:0,secs:0,played:{}},daily:{day:'',list:[],p:{},claimed:{},legends:{}},bonusDay:''};
+ const d={coins:0,owned:{},skin:{},cos:{},stats:{matches:0,wins:0,kos:0,deaths:0,dealt:0,hvHits:0,bestCombo:0,ffaWins:0,hardWins:0,flawless:0,secs:0,played:{}},daily:{day:'',list:[],p:{},claimed:{},legends:{}},bonusDay:'',streak:{last:'',n:0,best:0}};
  const s=store.get('rr-prog',null);
  const fill=(t,src)=>{if(!src||typeof src!=='object')return;for(const k in t){if(src[k]===undefined)continue;if(t[k]&&typeof t[k]==='object'&&!Array.isArray(t[k]))fill(t[k],src[k]);else if(typeof src[k]===typeof t[k]||Array.isArray(t[k]))t[k]=src[k]}
   for(const k of ['owned','skin','cos','played','p','claimed','legends'])if(t[k]!==undefined&&src[k]&&typeof src[k]==='object'&&!Array.isArray(src[k]))Object.assign(t[k],src[k])};
@@ -2913,7 +2920,16 @@ const CHALLENGES=[
  {id:'ffa',txt:()=>'Win a free-for-all',stat:'ffaWins',min:1,max:1,reward:80},
  {id:'hard',txt:()=>'Beat a Hard CPU',stat:'hardWins',min:1,max:1,reward:70},
  {id:'flawless',txt:()=>'Win without losing a stock',stat:'flawless',min:1,max:1,reward:90},
- {id:'legends',txt:n=>`Play with ${n} different legends`,stat:'legends',min:2,max:3,reward:40}];
+ {id:'legends',txt:n=>`Play with ${n} different legends`,stat:'legends',min:2,max:3,reward:40},
+ {id:'goals',txt:n=>`Score ${n} goals in football`,stat:'goals',min:2,max:5,reward:50},
+ {id:'fwin',txt:()=>'Win a football match',stat:'fwin',min:1,max:1,reward:60}];
+/* ----- login streak: come back each day, the 7th day pays big; miss a day and it starts again ----- */
+const STREAK=[20,30,40,50,70,90,200];
+const dayKeyAgo=k=>{const d=new Date();d.setDate(d.getDate()-k);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function streakInfo(){const S=PROG.streak,t=dayKeyAgo(0);
+ if(S.last===t)return{claimed:true,n:S.n,next:S.n%7};                          // already claimed today
+ const alive=S.last===dayKeyAgo(1),n=alive?S.n:0;return{claimed:false,n,next:n%7,broken:!alive&&S.n>0}}
+function claimStreak(){const i=streakInfo();if(i.claimed)return 0;const S=PROG.streak,r=STREAK[i.next];S.n=i.n+1;S.last=dayKeyAgo(0);S.best=Math.max(S.best||0,S.n);PROG.coins+=r;saveProg();return r}
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function strSeed(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function ensureDaily(){
@@ -2925,7 +2941,7 @@ function ensureDaily(){
 const chDef=id=>CHALLENGES.find(c=>c.id===id);
 function chProgress(c){return Math.min(c.n,PROG.daily.p[c.id]||0)}
 function claimChallenge(i){ensureDaily();const c=PROG.daily.list[i],d=chDef(c.id);if(!d||PROG.daily.claimed[i]||chProgress(c)<c.n)return 0;PROG.daily.claimed[i]=1;PROG.coins+=d.reward;saveProg();return d.reward}
-const unclaimedCount=()=>{ensureDaily();return PROG.daily.list.filter((c,i)=>!PROG.daily.claimed[i]&&chProgress(c)>=c.n).length};
+const unclaimedCount=()=>{ensureDaily();return PROG.daily.list.filter((c,i)=>!PROG.daily.claimed[i]&&chProgress(c)>=c.n).length+(streakInfo().claimed?0:1)};
 /* ----- end of a match: career stats, challenge progress, coins ----- */
 function recordMatch(info){
  if(!M||M.train||M.counted)return null;M.counted=true;
@@ -2939,6 +2955,7 @@ function recordMatch(info){
   const flawless=win&&me.deaths===0;
   if(win){add('wins',1);if(ffa)add('ffaWins',1);if(info.cpuOnly&&lvl===2)add('hardWins',1);if(flawless)add('flawless',1)}
   up('kills',me.kills);up('hvHits',me.hvHits);up('dealt',Math.round(me.dealt));up('maxCombo',me.maxCombo,true);if(win){up('wins',1);if(ffa)up('ffaWins',1);if(info.cpuOnly&&lvl===2)up('hardWins',1);if(flawless)up('flawless',1)}
+  if(M.ball){up('goals',me.goals||0);if(win)up('fwin',1)}
   P.legends=Object.keys(PROG.daily.legends).length;
  }
  let coins=0,rows=[];
@@ -3441,8 +3458,21 @@ function drawLocker(){
 function paintLocker(t){const c=$('#cvL');if(!c||$('#lockerScreen').hidden)return;paintPodium(c,skinned(defOf(LK.name),LK.skin,LK.cos),{q:60,t,team:'#e9bc5c',off:60})}
 
 /* ---------- daily challenges and career ---------- */
+function drawStreak(){
+ const si=streakInfo(),W=$('#streak');W.textContent='';
+ const head=document.createElement('div');head.className='sthead';
+ const t=document.createElement('b');t.textContent=si.claimed?`Day ${si.n} streak`:si.broken?'Streak lost — start again':si.n?`Day ${si.n} streak — keep it going`:'Start your login streak';
+ const sub=document.createElement('small');sub.textContent=si.claimed?'Come back tomorrow for the next reward.':'Claim today\'s reward to keep it alive.'+(PROG.streak.best>1?` Best: ${PROG.streak.best} days.`:'');
+ const hb=document.createElement('div');hb.append(t,sub);head.append(hb);W.append(head);
+ const row=document.createElement('div');row.className='strow';
+ STREAK.forEach((r,i)=>{const d=document.createElement('div'),done=si.claimed?i<si.n%7||(si.n%7===0&&si.n>0):i<si.next,today=!si.claimed&&i===si.next;
+  d.className='stday'+(done?' got':'')+(today?' today':'')+(i===6?' last7':'');
+  const a=document.createElement('small'),b=document.createElement('b');a.textContent='Day '+(i+1);b.textContent=done?'✓':'+'+r;d.append(a,b);row.append(d)});
+ W.append(row);
+ if(!si.claimed){const b=document.createElement('button');b.className='big';b.textContent='Claim +'+STREAK[si.next]+' coins';b.onclick=()=>{if(claimStreak()){AUD.sfx('win',{v:.5});drawChallenges();$('#coinN').textContent=PROG.coins;const n=unclaimedCount(),bd=$('#chBadge');bd.hidden=!n;bd.textContent=n}};W.append(b)}
+}
 function drawChallenges(){
- ensureDaily();$('#chCoins').textContent=PROG.coins+' coins';
+ ensureDaily();$('#chCoins').textContent=PROG.coins+' coins';drawStreak();
  const L=$('#chlist');L.textContent='';
  PROG.daily.list.forEach((c,i)=>{
   const d=chDef(c.id),p=chProgress(c),done=p>=c.n,claimed=!!PROG.daily.claimed[i];
