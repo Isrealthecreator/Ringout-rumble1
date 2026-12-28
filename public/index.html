@@ -1846,7 +1846,7 @@ function newFootMatch(o){
  newMatchN({...o,stage:0,stocks:99});
  PITCH.plats=[[-400,560,2080,260,1],[FB.l,FB.barY,88,12,0],[FB.lineR,FB.barY,88,12,0]];   // the platforms on top of the goals follow the crossbar
  M.stage=PITCH;M.plats=platsAt(PITCH,0);
- M.score=[0,0];M.clock=FB.secs*FB.sec;M.golden=false;M.goalT=0;M.endT=0;M.banner=null;M.kicks=0;
+ M.score=[0,0];M.net=[0,0];M.netT=[0,0];M.barV=[0,0];M.barT=[0,0];M.pop=[0,0];M.clock=FB.secs*FB.sec;M.golden=false;M.goalT=0;M.endT=0;M.banner=null;M.kicks=0;
  for(const f of M.f){f.team=f.i%2;f.goals=0;f.ballHit=0}
  M.ball={x:640,y:230,px:640,py:230,vx:0,vy:0,r:FB.ballR,rot:0,w:0,sq:0,sqa:0,pct:0,hot:0,col:'#fff',last:-1,held:0,trail:[]};
  kickoff(-1);M.count=100;M.go=50;
@@ -1994,6 +1994,7 @@ function ballBody(f){
 function ballAir(s){
  const k=1-BALL.drag*Math.hypot(s.vx,s.vy);
  s.vy+=FB.g;s.vx*=k;s.vy*=k;
+ if(s.y<FB.floor-s.r-6){const m=.0016,w=clamp(s.w,-.5,.5),ax=-w*s.vy*m,ay=w*s.vx*m;s.vx+=ax;s.vy+=ay}   // spin bends its flight: topspin dips, backspin floats
 }
 // floor, walls and ceiling for the ball or a prediction of it; fx plays the sounds and squashes the ball
 function ballBounds(s,fx){
@@ -2002,7 +2003,7 @@ function ballBounds(s,fx){
   s.y=FB.floor-r;
   if(s.vy>1.9){
    if(fx){sfx('land',s.x,{pow:clamp(s.vy/22,0,1)});if(s.vy>7)dust(s.x,FB.floor,Math.min(8,s.vy|0));s.sq=Math.max(s.sq,clamp(s.vy*.02,0,.3));s.sqa=Math.PI/2}
-   s.vy=-s.vy*clamp(.5+s.vy*.012,.5,.68);s.vx*=.985;
+   s.vy=-s.vy*clamp(.52+s.vy*.012,.52,.7);s.vx*=.985;
   }else{s.vy=0;s.vx*=BALL.roll}
   const slip=s.vx-s.w*r;s.vx-=slip*.03;s.w+=slip/r*.12;       // the grass grips it and the spin settles into a roll
  }
@@ -2020,7 +2021,7 @@ function ballWorld(){
   const nx=d>.01?dx/d:0,ny=d>.01?dy/d:-1;
   b.x+=nx*(min-d);b.y+=ny*(min-d);
   const vn=b.vx*nx+b.vy*ny;
-  if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;if(vn<-6){sfx('armor',b.x);M.shake=Math.max(M.shake,6);spark(cx,cy,'#ffd86b',8,8)}}
+  if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;if(vn<-6){const sd=x0<640?0:1;sfx('armor',b.x);M.shake=Math.max(M.shake,6+Math.min(6,-vn*.25));spark(cx,cy,'#ffffff',10,9);spark(cx,cy,'#ffd86b',8,8);M.barV[sd]=Math.min(9,-vn*.45);M.barT[sd]=0;if(vn<-12)ring(cx,cy,'#fff8ee',70,14)}}
   if(ny<-.7&&Math.abs(b.vy)<2.5)b.vx+=x0<640?.45:-.45;   // nothing rests on top of a goal
  }
 }
@@ -2031,6 +2032,7 @@ function stepBall(){
  if(b.hot>0)b.hot--;
  if(sp0>16&&M.frame%2===0)M.fx.push({kind:'ember',x:b.x+rnd(-12,12),y:b.y+rnd(-12,12),vx:rnd(-1,1),vy:rnd(-1.5,.2),life:18,max:18,col:M.frame%4?b.col:'#ffd86b',size:rnd(4,9)});
  if(b.held>0){b.held--;b.vx*=.82;b.vy*=.82}else ballAir(b);
+ if(b.y>FB.barY&&(b.x<FB.lineL-8||b.x>FB.lineR+8)){const sd=b.x<640?0:1,v=Math.hypot(b.vx,b.vy);b.vx*=.94;b.vy*=.97;if(v>3){M.net[sd]=Math.max(M.net[sd],Math.min(14,v*.5));M.netT[sd]=0}}   // netting slows it and ripples
  b.pct=Math.max(0,b.pct-BALL.decay);
  const sp=Math.hypot(b.vx,b.vy);if(sp>FB.max){b.vx*=FB.max/sp;b.vy*=FB.max/sp}
  let left=false,right=false;
@@ -2048,10 +2050,12 @@ function stepBall(){
 /* ----- rules: goals, clock, golden goal, full time ----- */
 function goal(team){
  const b=M.ball;M.score[team]++;
- const last=b.last>=0?M.f[b.last]:null,own=last&&last.team!==team;
+ const last=b.last>=0?M.f[b.last]:null,own=last&&last.team!==team,spd=Math.hypot(b.vx,b.vy),far=Math.abs(b.x-(team?FB.lineL:FB.lineR));M.pop[team]=0;
  if(last&&!own){last.goals++;last.kills=last.goals}
  M.goalT=GOALT;M.slow=36;M.shake=24;M.flash=8;b.hot=0;
- M.banner={t:0,title:'GOAL!',sub:(own?'OWN GOAL':last?last.def.name.toUpperCase():'')+(last?' ':'')+'',col:PCOL[team]};
+ const tag=own?'OWN GOAL':!last?'':last.goals>=3&&last.goals%3===0?'HAT-TRICK':spd>26?'ROCKET':'';
+ M.banner={t:0,title:'GOAL!',sub:(own?'OWN GOAL':last?last.def.name.toUpperCase():'')+(tag&&!own?'  ·  '+tag:''),col:PCOL[team]};
+ M.net[team===0?1:0]=Math.max(M.net[team===0?1:0],16);M.netT[team===0?1:0]=0;M.cele=0;
  for(let i=0;i<90;i++)M.fx.push({kind:'chip',x:b.x+rnd(-40,40),y:b.y+rnd(-40,40),vx:rnd(-11,11),vy:rnd(-15,-2),life:rnd(40,90),max:90,col:[PCOL[team],'#ffd86b','#fff8ee'][i%3],size:rnd(6,11),rot:rnd(0,7),vr:rnd(-.3,.3)});
  spark(b.x,b.y,PCOL[team],50,18);ring(b.x,b.y,'#fff8ee',220,30);
  sfx('ko_final',b.x);duck(.9,.55);for(const f of M.f)rumble(f,.8,300);
@@ -2064,18 +2068,21 @@ function footOver(){
 }
 function footRules(){
  const b=M.ball;
+ for(let i=0;i<2;i++){M.netT[i]++;M.net[i]*=.955;M.barT[i]++;M.barV[i]*=.93;M.pop[i]++}
  if(M.banner&&++M.banner.t>BANT)M.banner=null;
  if(M.goalT>0){
   b.vx*=.93;   // the net catches it
-  if(--M.goalT===0){if(M.golden)footOver();else if(M.clock<=0&&M.score[0]!==M.score[1])footOver();else{if(M.clock<=0)golden();kickoff(M.conceded)}}
+  M.cele=(M.cele||0)+1;
+  if(M.cele%5===1&&M.cele<GOALT*.75){const fx0=rnd(220,1060),fy0=rnd(70,250),cols=[['#ffd86b','#fff8ee'],['#ffffff','#ffc940'],[PCOL[M.score[0]>M.score[1]?0:1],'#fff8ee']][M.cele/5%3|0];spark(fx0,fy0,cols[0],26,rnd(9,15));spark(fx0,fy0,cols[1],14,rnd(5,9));ring(fx0,fy0,cols[0],rnd(50,90),22)}
+  if(--M.goalT===0){if(Math.abs(M.score[0]-M.score[1])>=5){M.banner={t:0,title:'MERCY RULE',sub:'5 goal lead',col:'#ffd86b'};footOver();return}if(M.golden)footOver();else if(M.clock<=0&&M.score[0]!==M.score[1])footOver();else{if(M.clock<=0)golden();kickoff(M.conceded)}}
   return;
  }
  // a dead ball (nobody has moved it for 6 seconds) is dropped again at the centre
  M.deadT=(Math.hypot(b.vx,b.vy)<.8&&b.y>FB.floor-b.r-3)?(M.deadT||0)+1:0;
  if(M.deadT>6*FB.sec){M.deadT=0;M.banner={t:0,title:'DEAD BALL',sub:'Restart',col:'#ffd86b'};sfx('go');kickoff(-1);return}
  if(b.y>FB.barY+b.r*.5){
-  if(b.x<FB.lineL-6){M.conceded=0;goal(1);return}
-  if(b.x>FB.lineR+6){M.conceded=1;goal(0);return}
+  if(b.x<FB.lineL-12){M.conceded=0;goal(1);return}
+  if(b.x>FB.lineR+12){M.conceded=1;goal(0);return}
  }
  if(M.clock>0){
   M.clock--;
@@ -2247,27 +2254,31 @@ function drawStadium(c,t){
  R(-300,690,1880,110,'#c4623a');R(-300,690,1880,4,'#f2f2f2');
 }
 function drawGoal(c,side){
- const post=[null,['#7a4a28','#f2c46a','#d9c08a'],['#aeb8c8','#2ff3e0','#cbd5e6'],['#ffffff','#ffffff','#ffffff']][FB.pitch|0];
- if(post)return drawGoalPlain(c,side,post);
- drawGoalCane(c,side)}
-function drawGoalPlain(c,side,[pc,tc,nc]){
- const x0=side?FB.lineR:FB.l,x1=side?FB.r:FB.lineL,front=side?x0:x1,back=side?x1:x0,y0=FB.barY,y1=FB.floor;
- c.strokeStyle=nc+(FB.pitch===3?'88':'66');c.lineWidth=1.5;c.beginPath();
- for(let x=x0;x<=x1;x+=14){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=14){c.moveTo(x0,y);c.lineTo(x1,y)}c.stroke();
- c.lineCap='round';c.strokeStyle=pc;c.lineWidth=8;c.beginPath();c.moveTo(back,y0+6);c.lineTo(back,y1);c.stroke();c.lineWidth=12;c.beginPath();c.moveTo(x0,y0+4);c.lineTo(x1,y0+4);c.stroke();
- if(FB.pitch===2){c.globalAlpha=.8;c.strokeStyle=tc;c.lineWidth=3;c.beginPath();c.moveTo(x0,y0+4);c.lineTo(x1,y0+4);c.moveTo(back,y0+6);c.lineTo(back,y1);c.stroke();c.globalAlpha=1}
- c.fillStyle=tc;c.beginPath();c.arc(front,y0+4,9,0,7);c.fill();
- c.globalAlpha=.2;c.fillStyle=PCOL[side];c.fillRect(x0,y1-8,x1-x0,8);c.globalAlpha=1;
-}
-function drawGoalCane(c,side){
- const x0=side?FB.lineR:FB.l,x1=side?FB.r:FB.lineL,front=side?x0:x1,back=side?x1:x0,y0=FB.barY,y1=FB.floor;
- c.strokeStyle='#eef4f055';c.lineWidth=1.5;c.beginPath();
- for(let x=x0;x<=x1;x+=14){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=y0;y<=y1;y+=14){c.moveTo(x0,y);c.lineTo(x1,y)}c.stroke();
- // candy-cane crossbar and posts
- const cane=(ax,ay,bx,by,w)=>{c.lineCap='round';c.strokeStyle='#f6f1e6';c.lineWidth=w;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();c.strokeStyle='#b3202f';c.lineCap='butt';c.setLineDash([11,11]);c.stroke();c.setLineDash([])};
- cane(back,y0+6,back,y1,8);cane(x0,y0+4,x1,y0+4,12);
- c.fillStyle='#ffd86b';c.beginPath();c.arc(front,y0+4,9,0,7);c.fill();
- c.globalAlpha=.2;c.fillStyle=PCOL[side];c.fillRect(x0,y1-8,x1-x0,8);c.globalAlpha=1;
+ // pitch tint: [post, tape, net]; every pitch now gets the same real-looking frame: white posts, side netting that ripples, a crossbar that rings
+ const col=[['#f7f7f3','#c9a24a','#eef4f0'],['#f4efe6','#e0903c','#f3e6c4'],['#e9eef7','#2ff3e0','#cfe0ff'],['#ffffff','#2a6fd6','#ffffff']][FB.pitch|0]||['#f7f7f3','#c9a24a','#eef4f0'];
+ const [pc,tc,nc]=col,front=side?FB.lineR:FB.lineL,back=side?FB.r:FB.l,dir=back>front?1:-1,y0=FB.barY,y1=FB.floor;
+ const A=M?M.net[side]||0:0,T=M?M.netT[side]||0:0,BV=M?M.barV[side]||0:0,BT=M?M.barT[side]||0:0;
+ const bob=BV*Math.sin(BT*.9),topB=y0+18;
+ const px=(i,n)=>front+(back-front)*i/n,cell=14,nx=Math.max(2,Math.round(Math.abs(back-front)/cell)),ny=Math.round((y1-y0)/cell);
+ // netting: a diamond mesh that sags from the bar to the back post and ripples when the ball hits it
+ const pt=(i,j)=>{const u=i/nx,v=j/ny,topY=y0+4+(topB-y0-4)*u,y=topY+(y1-topY)*v,w=A*Math.sin(u*7-T*.5+v*2)*Math.exp(-T/34)*(.3+u);return [px(i,nx)+dir*w*.6,y+w*.8+(v<.15?bob*.3:0)]};
+ c.save();c.globalAlpha=.16;c.fillStyle=nc;c.beginPath();c.moveTo(...pt(0,0));c.lineTo(...pt(nx,0));c.lineTo(...pt(nx,ny));c.lineTo(...pt(0,ny));c.closePath();c.fill();c.globalAlpha=1;
+ c.strokeStyle=nc+'99';c.lineWidth=1.3;c.beginPath();
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const a=pt(i,j),b=pt(i+1,j+1),d=pt(i+1,j),e=pt(i,j+1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.moveTo(d[0],d[1]);c.lineTo(e[0],e[1])}
+ c.stroke();
+ // back upright leans out slightly and a ground bar holds the net down
+ c.lineCap='round';c.strokeStyle='#00000055';c.lineWidth=8;c.beginPath();c.moveTo(back+dir*3+2,topB+2);c.lineTo(back+dir*9+2,y1+2);c.stroke();
+ c.strokeStyle=pc;c.lineWidth=6;c.beginPath();c.moveTo(back+dir*3,topB);c.lineTo(back+dir*9,y1);c.stroke();
+ c.lineWidth=5;c.beginPath();c.moveTo(front,y0+4+bob);c.lineTo(back+dir*3,topB);c.stroke();                 // the roof bar that joins the crossbar to the back
+ c.strokeStyle='#ffffff66';c.lineWidth=2;c.beginPath();c.moveTo(front,y0+2+bob);c.lineTo(back+dir*3,topB-2);c.stroke();
+ c.strokeStyle=pc;c.lineWidth=4;c.beginPath();c.moveTo(back+dir*9,y1);c.lineTo(front,y1-1);c.stroke();     // ground bar
+ // the front post and crossbar seen end-on: a metal tube with a highlight, a tape stripe and a dark rim; it shakes when struck
+ const cy=y0+4+bob,cx=front,rg=c.createRadialGradient(cx-3,cy-3,1,cx,cy,10);rg.addColorStop(0,'#ffffff');rg.addColorStop(.6,pc);rg.addColorStop(1,'#9aa3ad');
+ c.fillStyle='#0006';c.beginPath();c.arc(cx+1.5,cy+2.5,10,0,7);c.fill();
+ c.fillStyle=rg;c.beginPath();c.arc(cx,cy,9.5,0,7);c.fill();c.strokeStyle='#2b313a';c.lineWidth=1.8;c.stroke();
+ c.strokeStyle=tc;c.lineWidth=2.4;c.beginPath();c.arc(cx,cy,5.6,-.6,2.6);c.stroke();
+ if(BV>.6){c.globalAlpha=Math.min(.8,BV/8);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(cx,cy,14+BT*.5,0,7);c.stroke();c.globalAlpha=1}
+ c.globalAlpha=.2;c.fillStyle=PCOL[side];c.fillRect(Math.min(front,back),y1-8,Math.abs(back-front),8);c.globalAlpha=1;c.restore();
 }
 function drawBall(c){
  const b=M.ball,x=lerpA(b.px,b.x,alpha),y=lerpA(b.py,b.y,alpha),r=b.r,sp=Math.hypot(b.vx,b.vy),heat=clamp((sp-13)/17,0,1)+(b.hot>0?clamp(b.hot/40,0,.5):0);
@@ -2302,11 +2313,12 @@ function drawScore(){
  for(const [side,x0,x1] of [[0,432,562],[1,848,718]]){
   poly([[x0,y],[x1,y],[x1+(side?20:-20)*0,y+66],[x0+(side?-20:20),y+66]],side?'#14432bdd':'#6d1620dd');
   txt(TEAMNAME[side],side?782:498,y+24,15,'#fff8ee',null);
-  txt(String(M.score[side]),side?782:498,y+59,34,'#fff',"#06140e",'center',6);
+  {const pop=1+.55*Math.max(0,1-(M.pop[side]||99)/20);txt(String(M.score[side]),side?782:498,y+59,Math.round(34*pop),pop>1.05?'#ffd86b':'#fff',"#06140e",'center',6)}
  }
  poly([[562,y+4],[718,y+4],[718,y+62],[562,y+62]],'#06140e');
  g.fillStyle='#e8b857';g.fillRect(432,y,416,4);
- const hurry=!M.golden&&M.clock<=5*FB.sec&&M.clock%FB.sec>FB.sec/2;
+ const hurry=!M.golden&&M.clock<=10*FB.sec&&M.clock>0&&M.clock%FB.sec>FB.sec/2;
+ if(!M.golden&&M.clock<=10*FB.sec&&M.clock>0){g.globalAlpha=.25+.2*Math.sin(M.bt*.25);g.fillStyle='#ff4a5a';g.fillRect(432,y+66,416,4);g.globalAlpha=1}
  txt(time,640,y+45,M.golden?20:30,M.golden?'#ffd86b':hurry?'#ff4a5a':'#fff8ee',null);
 }
 function drawBanner(){
