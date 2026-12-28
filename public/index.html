@@ -2741,14 +2741,53 @@ function padPoll(now){
 
 /* ---------- loop: 72 Hz simulation, drawn with interpolation ---------- */
 let last=0,acc=0,raf=0;
+/* ---------- football goal replay: last ~3 s in slow motion after each goal (offline only) ---------- */
+const RP={on:false,buf:[],n:0,i:0,live:null,t:0,skip:false,stop:0};
+addEventListener('keydown',()=>{if(RP.on)RP.skip=true});addEventListener('pointerdown',()=>{if(RP.on)RP.skip=true});
+function replayRec(){
+ if(M.frame<2||M.paused||M.over)return;
+ if(M.count>0){RP.buf.length=0;return}
+ if(M.goalT===1&&RP.buf.length>30&&Math.abs(M.score[0]-M.score[1])<5&&!M.golden){replayStart();return}
+ if(M.goalT>0&&M.goalT<GOALT-24)return;          // keep a short tail of the goal itself, then stop recording
+ if(++RP.n%2)return;
+ RP.buf.push(snapState());if(RP.buf.length>110)RP.buf.shift()
+}
+function replayStart(){
+ RP.on=true;RP.i=0;RP.t=0;RP.skip=false;RP.live=M;RP.frames=RP.buf.slice();RP.buf=[];
+ acc=0;
+}
+function replayEnd(){
+ const fx=M.fx,cam=M.cam;M=RP.live;RP.live=null;RP.on=false;RP.frames=null;RP.buf=[];last=performance.now();acc=0;alpha=1;
+}
+function replayTick(){
+ const F=RP.frames,live=RP.live;
+ if(RP.skip||RP.i>=F.length){replayEnd();render();return}
+ RP.t++;if(RP.t%2===0)RP.i++;
+ const s=F[Math.min(RP.i,F.length-1)];
+ M=cl(s.M,new Map());M.fx=[];M.cam=live.cam;M.paused=false;alpha=1;
+ render();
+ // overlay
+ g.setTransform(Q,0,0,Q,0,0);
+ g.save();const w=1280,h=720,p=RP.i/F.length;
+ const vg=g.createRadialGradient(w/2,h/2,h*.35,w/2,h/2,h*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=vg;g.fillRect(0,0,w,h);
+ g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,w,34);g.fillRect(0,h-34,w,34);
+ const bl=Math.floor(RP.t/18)%2===0;
+ g.fillStyle=bl?'#ff4a3d':'#8a2018';g.beginPath();g.arc(64,86,9,0,7);g.fill();
+ g.font='900 34px "Russo One",system-ui,sans-serif';g.textAlign='left';g.fillStyle='#fff8ee';g.fillText('REPLAY',84,98);
+ g.font='700 15px "Chakra Petch",system-ui,sans-serif';g.textAlign='right';g.fillStyle='rgba(255,248,238,.8)';g.fillText('press any key / tap to skip',w-24,h-12);
+ g.fillStyle='#ffc940';g.fillRect(0,h-34,w*p,4);
+ g.restore();
+}
 function loop(now){
  raf=requestAnimationFrame(loop);
  perfGuard(now-last);acc+=clamp(now-last,0,100)*(M&&M.ball?FB.ts:1);last=now;
  for(const e of padPoll(now)){if(e.k==='start')togglePause();else if(!(M&&!M.paused&&!M.over))menuPad(e)}
  if(ONL.match){onlineTick();alpha=M.over?1:Math.min(1,acc/(SIMDT));render();matchMusic();return}
+ if(RP.on){replayTick();return}
  while(acc>=SIMDT){
   acc-=SIMDT;
-  if(!M.paused){for(const f of M.f)if(!f.cpu)f.in=readDev(f.dev||'auto'+f.i);const frozen=M.stop>0;step();if(!frozen){tapped.clear();touched.clear()}tutTick()}
+  if(!M.paused){for(const f of M.f)if(!f.cpu)f.in=readDev(f.dev||'auto'+f.i);const frozen=M.stop>0;step();if(!frozen){tapped.clear();touched.clear()}tutTick()
+   if(M.ball&&!ONL.match){replayRec();if(RP.on)break}}
  }
  alpha=M.paused||M.stop>0||M.over?1:acc/(SIMDT);
  render();matchMusic();
