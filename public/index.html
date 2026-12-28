@@ -136,6 +136,14 @@ body.playing .ftag{display:none}
 .map span{display:block;padding:6px 8px;font:400 12px var(--display);text-align:left}
 .map[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 22px color-mix(in srgb,var(--gold) 70%,transparent)}
 #vsline{font:400 13px var(--display);color:var(--mute)}
+/* ---- rewards + leaderboard ---- */
+.lvl{display:flex;gap:16px;align-items:center}.lvlbig{width:92px;height:92px;flex:none;display:grid;place-items:center;text-align:center;border:3px solid #ffc940;border-radius:50%;box-shadow:0 0 18px #ffc94055}.lvlbig small{display:block;font-size:10px;letter-spacing:.2em;opacity:.8}.lvlbig b{font-family:'Russo One',system-ui;font-size:34px;color:#ffc940;line-height:1}
+.lvlr{flex:1;min-width:0}.lvlr>b{font-family:'Russo One',system-ui;font-size:22px;color:#ffc940;display:block}.lvlr small{display:block;opacity:.75}
+.lvl .pb{margin:6px 0}#rwBar{display:block;height:100%;background:linear-gradient(90deg,#ffe08a,#e8962c)}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.ach{padding:10px 12px;border:1px solid #ffffff1f;background:#ffffff08;opacity:.6}.ach.got{opacity:1;border-color:#ffc94088;background:#ffc9401a}.ach b{display:block}.ach small{display:block;opacity:.8}.ach em{font-style:normal;color:#ffc940;font-size:13px}
+#lbTabs{margin-bottom:10px}.lbme{font-family:'Russo One',system-ui;font-size:18px;color:#ffc940;margin-bottom:8px}#lbClaim{margin-bottom:10px}
+.lbtable table{width:100%;border-collapse:collapse}.lbtable td,.lbtable th{padding:6px 8px;text-align:left}.lbtable tr.me td{color:#ffc940;background:#ffc94014}.lbtable tr:nth-child(-n+11) td:nth-child(2){font-weight:700}
+@media(max-width:520px){.lvlbig{width:72px;height:72px}.lvlbig b{font-size:26px}}
 /* ---- login streak ---- */
 #streak .sthead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#streak .sthead b{font-family:'Russo One',system-ui;font-size:20px;color:var(--gold,#ffc940);display:block}#streak small{opacity:.75}
 .strow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
@@ -355,7 +363,7 @@ body::after{opacity:.12}
       <div class="logo"><span class="l1">RINGOUT</span><span class="l2">RUMBLE</span></div><div class="nyb">&#9733; NEW YEAR PATCH 2027 &#9733;</div>
       <div class="cd" id="cd" hidden aria-live="off"><div class="cdt" id="cdT">COUNTDOWN TO 2027</div><div class="cdn" id="cdN"><div><b id="cdD">00</b><i>days</i></div><div><b id="cdH">00</b><i>hours</i></div><div><b id="cdM">00</b><i>mins</i></div><div><b id="cdS">00</b><i>secs</i></div></div></div>
       <div class="homefoot">
-        <button id="openChallenges">Challenges<span class="badge" id="chBadge" hidden>0</span></button><button id="openLocker">Locker</button><button id="openSettings">Settings</button><button id="openControls">Controls</button>
+        <button id="openRewards">Rewards</button><button id="openBoard">Leaderboard</button><button id="openChallenges">Challenges<span class="badge" id="chBadge" hidden>0</span></button><button id="openLocker">Locker</button><button id="openSettings">Settings</button><button id="openControls">Controls</button>
       </div>
     </div>
     <nav id="mode" aria-label="Game modes">
@@ -440,6 +448,20 @@ body::after{opacity:.12}
       <div id="lkView"><canvas id="cvL" width="360" height="345"></canvas><div class="nm" id="lkName"></div><div class="ti" id="lkMsg"></div></div>
       <div id="lkOpts"><div class="card"><h2>Colours</h2><div class="optgrid" id="lkSkins"></div></div><div class="card"><h2>Hats and extras</h2><div class="optgrid" id="lkCos"></div></div></div>
     </div>
+  </section>
+
+  <section id="rewScreen" class="pagecard" hidden>
+    <div class="screenhead"><button data-back>Back</button><h2>REWARDS</h2><span class="sp"></span><span class="coins" id="rwCoins"></span></div>
+    <div class="card"><div class="lvl"><div class="lvlbig"><small>LEVEL</small><b id="rwLvl">1</b></div><div class="lvlr"><b id="rwTitle"></b><div class="pb"><i id="rwBar"></i></div><small id="rwXp"></small><small id="rwNext"></small></div></div>
+      <p class="hint">Earn XP from every match: +25 for playing, +35 for a win, more for KOs and goals (×1.5 ranked). Each level pays coins, every 5th level pays a big bonus and a new title.</p></div>
+    <div class="card"><h2 id="rwCount">Achievements</h2><div class="achgrid" id="rwAch"></div></div>
+  </section>
+
+  <section id="lbScreen" class="pagecard" hidden>
+    <div class="screenhead"><button data-back>Back</button><h2>LEADERBOARD</h2></div>
+    <div class="seg" id="lbTabs"><button data-b="fight">Fight rank</button><button data-b="foot">Football rank</button><button data-b="wins">Most wins</button></div>
+    <div class="card"><div id="lbMe" class="lbme" hidden></div><button id="lbClaim" class="big" hidden></button><div id="lbList" class="lbtable"></div>
+      <p class="hint">Ranked fights and quick-match football rate you separately. Top 10 gets a coin prize each month: 300 for top 10, 600 for top 3, 1000 for #1.</p></div>
   </section>
 
   <section id="chScreen" class="pagecard" hidden>
@@ -2884,7 +2906,7 @@ function migrateNames(P){
    delete o[k]}};
  mv(P.owned,':');mv(P.skin);mv(P.cos);mv(P.stats&&P.stats.played);mv(P.daily&&P.daily.legends)}
 const PROG=(()=>{
- const d={coins:0,owned:{},skin:{},cos:{},stats:{matches:0,wins:0,kos:0,deaths:0,dealt:0,hvHits:0,bestCombo:0,ffaWins:0,hardWins:0,flawless:0,secs:0,played:{}},daily:{day:'',list:[],p:{},claimed:{},legends:{}},bonusDay:'',streak:{last:'',n:0,best:0}};
+ const d={coins:0,owned:{},skin:{},cos:{},stats:{matches:0,wins:0,kos:0,deaths:0,dealt:0,hvHits:0,bestCombo:0,ffaWins:0,hardWins:0,flawless:0,secs:0,goals:0,fwins:0,hat:0,played:{}},daily:{day:'',list:[],p:{},claimed:{},legends:{}},bonusDay:'',streak:{last:'',n:0,best:0},xp:0,lvlPaid:1,ach:{},top:{}};
  const s=store.get('rr-prog',null);
  const fill=(t,src)=>{if(!src||typeof src!=='object')return;for(const k in t){if(src[k]===undefined)continue;if(t[k]&&typeof t[k]==='object'&&!Array.isArray(t[k]))fill(t[k],src[k]);else if(typeof src[k]===typeof t[k]||Array.isArray(t[k]))t[k]=src[k]}
   for(const k of ['owned','skin','cos','played','p','claimed','legends'])if(t[k]!==undefined&&src[k]&&typeof src[k]==='object'&&!Array.isArray(src[k]))Object.assign(t[k],src[k])};
@@ -2929,7 +2951,7 @@ const dayKeyAgo=k=>{const d=new Date();d.setDate(d.getDate()-k);return d.getFull
 function streakInfo(){const S=PROG.streak,t=dayKeyAgo(0);
  if(S.last===t)return{claimed:true,n:S.n,next:S.n%7};                          // already claimed today
  const alive=S.last===dayKeyAgo(1),n=alive?S.n:0;return{claimed:false,n,next:n%7,broken:!alive&&S.n>0}}
-function claimStreak(){const i=streakInfo();if(i.claimed)return 0;const S=PROG.streak,r=STREAK[i.next];S.n=i.n+1;S.last=dayKeyAgo(0);S.best=Math.max(S.best||0,S.n);PROG.coins+=r;saveProg();return r}
+function claimStreak(){const i=streakInfo();if(i.claimed)return 0;const S=PROG.streak,r=STREAK[i.next];S.n=i.n+1;S.last=dayKeyAgo(0);S.best=Math.max(S.best||0,S.n);PROG.coins+=r;grantRewards();saveProg();return r}
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function strSeed(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function ensureDaily(){
@@ -2942,6 +2964,37 @@ const chDef=id=>CHALLENGES.find(c=>c.id===id);
 function chProgress(c){return Math.min(c.n,PROG.daily.p[c.id]||0)}
 function claimChallenge(i){ensureDaily();const c=PROG.daily.list[i],d=chDef(c.id);if(!d||PROG.daily.claimed[i]||chProgress(c)<c.n)return 0;PROG.daily.claimed[i]=1;PROG.coins+=d.reward;saveProg();return d.reward}
 const unclaimedCount=()=>{ensureDaily();return PROG.daily.list.filter((c,i)=>!PROG.daily.claimed[i]&&chProgress(c)>=c.n).length+(streakInfo().claimed?0:1)};
+/* ----- player level (XP), titles and achievements ----- */
+const lvlOf=xp=>Math.floor(.5+Math.sqrt(.25+xp/50)),xpAt=L=>50*L*(L-1);
+const LVTITLES=[[1,'Rookie'],[5,'Brawler'],[10,'Contender'],[15,'Veteran'],[20,'Champion'],[30,'Legend'],[40,'Mythic']];
+const titleOf=L=>LVTITLES.filter(t=>L>=t[0]).pop()[1];
+const lvlReward=L=>30+10*L+(L%5===0?200:0);
+const ACH=[
+ {id:'w1',n:'First blood',d:'Win a match',r:30,ok:P=>P.stats.wins>=1},
+ {id:'w10',n:'Getting going',d:'Win 10 matches',r:80,ok:P=>P.stats.wins>=10},
+ {id:'w50',n:'Serial winner',d:'Win 50 matches',r:250,ok:P=>P.stats.wins>=50},
+ {id:'m25',n:'Regular',d:'Play 25 matches',r:70,ok:P=>P.stats.matches>=25},
+ {id:'m100',n:'Arena veteran',d:'Play 100 matches',r:200,ok:P=>P.stats.matches>=100},
+ {id:'k100',n:'Knockout artist',d:'Score 100 KOs',r:100,ok:P=>P.stats.kos>=100},
+ {id:'k500',n:'Ringout machine',d:'Score 500 KOs',r:300,ok:P=>P.stats.kos>=500},
+ {id:'c10',n:'Combo king',d:'Land a 10-hit combo',r:120,ok:P=>P.stats.bestCombo>=10},
+ {id:'hv200',n:'Heavy hitter',d:'Land 200 heavy hits',r:100,ok:P=>P.stats.hvHits>=200},
+ {id:'ffa',n:'Last one standing',d:'Win a free-for-all',r:80,ok:P=>P.stats.ffaWins>=1},
+ {id:'hard',n:'Beat the machine',d:'Beat a Hard CPU',r:100,ok:P=>P.stats.hardWins>=1},
+ {id:'flaw',n:'Untouchable',d:'Win without losing a stock',r:120,ok:P=>P.stats.flawless>=1},
+ {id:'g10',n:'Striker',d:'Score 10 football goals',r:90,ok:P=>P.stats.goals>=10},
+ {id:'g50',n:'Golden boot',d:'Score 50 football goals',r:250,ok:P=>P.stats.goals>=50},
+ {id:'hat',n:'Hat-trick hero',d:'Score 3 goals in one football match',r:120,ok:P=>P.stats.hat>=1},
+ {id:'fw5',n:'Pitch champion',d:'Win 5 football matches',r:120,ok:P=>P.stats.fwins>=5},
+ {id:'leg10',n:'Roster explorer',d:'Play 10 different legends',r:150,ok:P=>Object.keys(P.stats.played).length>=10},
+ {id:'st7',n:'Dedicated',d:'Reach a 7-day login streak',r:150,ok:P=>(P.streak.best||0)>=7},
+ {id:'lv10',n:'Rising star',d:'Reach level 10',r:150,ok:P=>lvlOf(P.xp)>=10}];
+/* hands out XP level-ups and newly earned achievements; returns [label,coins] rows to show */
+function grantRewards(){
+ const rows=[],L=lvlOf(PROG.xp);
+ while(PROG.lvlPaid<L){PROG.lvlPaid++;const c=lvlReward(PROG.lvlPaid);PROG.coins+=c;rows.push(['LEVEL UP! Level '+PROG.lvlPaid+(LVTITLES.some(t=>t[0]===PROG.lvlPaid)?' · '+titleOf(PROG.lvlPaid):''),c])}
+ for(const a of ACH)if(!PROG.ach[a.id]&&a.ok(PROG)){PROG.ach[a.id]=1;PROG.coins+=a.r;rows.push(['Achievement: '+a.n,a.r])}
+ return rows}
 /* ----- end of a match: career stats, challenge progress, coins ----- */
 function recordMatch(info){
  if(!M||M.train||M.counted)return null;M.counted=true;
@@ -2954,6 +3007,7 @@ function recordMatch(info){
   S.played[me.def.name]=(S.played[me.def.name]||0)+1;PROG.daily.legends[me.def.name]=1;
   const flawless=win&&me.deaths===0;
   if(win){add('wins',1);if(ffa)add('ffaWins',1);if(info.cpuOnly&&lvl===2)add('hardWins',1);if(flawless)add('flawless',1)}
+  if(M.ball){add('goals',me.goals||0);if(win)add('fwins',1);if((me.goals||0)>=3)add('hat',1)}
   up('kills',me.kills);up('hvHits',me.hvHits);up('dealt',Math.round(me.dealt));up('maxCombo',me.maxCombo,true);if(win){up('wins',1);if(ffa)up('ffaWins',1);if(info.cpuOnly&&lvl===2)up('hardWins',1);if(flawless)up('flawless',1)}
   if(M.ball){up('goals',me.goals||0);if(win)up('fwin',1)}
   P.legends=Object.keys(PROG.daily.legends).length;
@@ -2966,7 +3020,9 @@ function recordMatch(info){
   coins=Math.round((base+ko+stk)*mult);if(mult!==1)rows.push(['Bonus ×'+mult.toFixed(2).replace(/0$/,''),coins-(base+ko+stk)]);
   if(PROG.bonusDay!==todayKey()&&win){PROG.bonusDay=todayKey();coins+=40;rows.push(['First win of the day',40])}
   PROG.coins+=coins;
+  const xp=Math.round((25+(win?35:0)+me.kills*3+(M.ball?(me.goals||0)*5:0))*(info.ranked?1.5:1));PROG.xp+=xp;rows.push(['XP',xp]);
  }
+ {const gr=grantRewards();for(const r of gr){rows.push(r);coins+=r[1]}}
  saveProg();
  return {coins,rows,win,me,secs:Math.round(secs),short:!longEnough};
 }
@@ -3028,8 +3084,8 @@ const slotWho=i=>{const t=typeOf(i);if(ONL.on)return onWho(i);return t==='human'
 const homeMusic=()=>'menu_xmas';
 
 /* ---------- screens ---------- */
-const SCREENS={home:'#homeScreen',online:'#online',legends:'#legendScreen',maps:'#mapScreen',settings:'#settings',locker:'#lockerScreen',challenges:'#chScreen',controls:'#controls'};
-const MENUMUSIC={home:1,online:1,settings:1,locker:1,challenges:1,controls:1};
+const SCREENS={home:'#homeScreen',online:'#online',legends:'#legendScreen',maps:'#mapScreen',settings:'#settings',locker:'#lockerScreen',challenges:'#chScreen',rewards:'#rewScreen',leaderboard:'#lbScreen',controls:'#controls'};
+const MENUMUSIC={home:1,online:1,settings:1,locker:1,challenges:1,rewards:1,leaderboard:1,controls:1};
 function show(name){
  if(name!==screen)prevScreen=screen;
  screen=name;for(const [k,id] of Object.entries(SCREENS))$(id).hidden=k!==name;
@@ -3040,6 +3096,8 @@ function show(name){
  if(name==='settings')syncSettings();
  if(name==='locker')openLocker();
  if(name==='challenges')drawChallenges();
+ if(name==='rewards')drawRewards();
+ if(name==='leaderboard')drawBoard();
  scrollTo(0,0);
  if(!document.body.classList.contains('playing'))AUD.crowd.off();if(!document.body.classList.contains('playing'))AUD.music.play(MENUMUSIC[name]?homeMusic():'select');
 }
@@ -3064,7 +3122,7 @@ function setMode(v,stay){
  if(v!=='online'&&!stay)show('legends');
 }
 $('#mode').onclick=e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;if(bt.dataset.v==='now'){playNow();return}if(bt.dataset.v==='footonline'){ONL.game='foot';setMode('online');return}if(bt.dataset.v==='online')ONL.game='fight';setMode(bt.dataset.v)};
-$('#openChallenges').onclick=()=>show('challenges');$('#openLocker').onclick=()=>show('locker');$('#openSettings').onclick=()=>show('settings');
+$('#openChallenges').onclick=()=>show('challenges');$('#openRewards').onclick=()=>show('rewards');$('#openBoard').onclick=()=>show('leaderboard');$('#lbTabs').onclick=e=>{const b=e.target.closest('button');if(b)drawBoard(b.dataset.b)};$('#openLocker').onclick=()=>show('locker');$('#openSettings').onclick=()=>show('settings');
 $('#openControls').onclick=()=>{rebinding=null;drawKeys();show('controls')};
 $('#coinPill').onclick=()=>show('locker');
 for(const b of document.querySelectorAll('[data-back]'))if(!b.onclick)b.addEventListener('click',()=>{
@@ -3502,6 +3560,44 @@ function drawKeys(){
    if(i===1&&NUMPAD[k])cell.append(' or '+pretty(NUMPAD[k]))}}
 }
 $('#resetKeys').onclick=()=>{binds=structuredClone(DEFAULT_KEYS);store.set('rr-keys',binds);rebinding=null;drawKeys()};
+
+/* ---------- rewards: level, titles, achievements ---------- */
+function drawRewards(){
+ const L=lvlOf(PROG.xp),a=xpAt(L),b=xpAt(L+1);$('#rwCoins').textContent=PROG.coins+' coins';
+ $('#rwLvl').textContent=L;$('#rwTitle').textContent=titleOf(L);
+ $('#rwBar').style.width=Math.round((PROG.xp-a)/(b-a)*100)+'%';$('#rwXp').textContent=`${PROG.xp-a} / ${b-a} XP to level ${L+1} · reward ${lvlReward(L+1)} coins`+(( (L+1)%5===0)?' (bonus level!)':'');
+ const nt=LVTITLES.find(t=>t[0]>L);$('#rwNext').textContent=nt?`Next title: ${nt[1]} at level ${nt[0]}`:'Top title reached.';
+ const G=$('#rwAch');G.textContent='';let got=0;
+ for(const x of ACH){const d=document.createElement('div'),ok=!!PROG.ach[x.id];if(ok)got++;d.className='ach'+(ok?' got':'');
+  const h=document.createElement('b'),t=document.createElement('small'),r=document.createElement('em');h.textContent=(ok?'★ ':'🔒 ')+x.n;t.textContent=x.d;r.textContent=ok?'Earned':'+'+x.r+' coins';d.append(h,t,r);G.append(d)}
+ $('#rwCount').textContent=`Achievements ${got} / ${ACH.length}`;
+}
+/* ---------- leaderboards ---------- */
+let lbTab='fight';
+async function drawBoard(tab){
+ if(tab)lbTab=tab;for(const b of $('#lbTabs').children)b.setAttribute('aria-pressed',b.dataset.b===lbTab);
+ const L=$('#lbList'),me=$('#lbMe');L.textContent='Loading…';me.textContent='';me.hidden=true;
+ try{
+  const j=await apiCall('/api/leaderboard?b='+lbTab,{headers:ONL.token?{authorization:'Bearer '+ONL.token}:{}});
+  if(j.board!==lbTab)return;L.textContent='';
+  if(!j.players.length){L.textContent='Nobody is ranked here yet. Be the first!';return}
+  const t=document.createElement('table'),hd=t.createTHead().insertRow(),showR=lbTab!=='wins';
+  for(const h of showR?['#','Player','Rank','Rating','W–L']:['#','Player','Wins','Losses']){const c=document.createElement('th');c.textContent=h;hd.append(c)}
+  j.players.forEach((p,i)=>{const r=t.insertRow();if(j.me&&p.name===j.me.name)r.className='me';
+   const medal=['🥇','🥈','🥉'][i]||i+1,top=i<10?' ★':'';
+   const vals=showR?[medal,p.name+(i<10?'':'') ,p.tier,p.rating,`${p.wins}–${p.losses}`]:[medal,p.name,p.wins,p.losses];vals.forEach(v=>r.insertCell().textContent=v)});
+  L.append(t);
+  me.hidden=false;
+  if(j.me){me.textContent=`Your rank: #${j.me.rank}`+(j.me.rating?` · ${j.me.tier} ${j.me.rating}`:'')+` · ${j.me.wins}–${j.me.losses}`;lbReward(j.me.rank)}
+  else me.textContent=ONL.token?'Play online to get on this board.':'Sign in on the Online screen to see your rank.';
+ }catch(e){L.textContent=/Failed to fetch|Load failed/i.test(e.message)?'Can\'t reach the server. If it\'s asleep, try again in a moment.':e.message}
+}
+/* one-off coin prizes for reaching the top of a board each month */
+function lbReward(rank){
+ const key=lbTab+':'+todayKey().slice(0,7),prize=rank===1?1000:rank<=3?600:rank<=10?300:0,btn=$('#lbClaim');
+ btn.hidden=!prize||!!PROG.top[key];if(!prize)return;
+ btn.textContent=`Claim top-${rank===1?'1':rank<=3?'3':'10'} prize: +${prize} coins`;
+ btn.onclick=()=>{if(PROG.top[key])return;PROG.top[key]=1;PROG.coins+=prize;saveProg();btn.hidden=true;$('#coinN').textContent=PROG.coins;AUD.sfx('win',{v:.5})}}
 /* ---------- starting, pausing and finishing matches; training coach; menu loop ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function buildSetup(){
@@ -3949,14 +4045,14 @@ function onServerMsg(m){
 }
 function onRated(m){
  if(m.void){ONL.rated={void:true}}
- else{ONL.rated={won:m.won,delta:m.delta,rating:m.rating,tier:m.tier};
-  if(ONL.user){const u=cleanUser(m);ONL.user={...u};setUser(ONL.user)}}
+ else{ONL.rated={won:m.won,delta:m.delta,rating:m.rating,tier:m.tier,foot:m.board==='foot'};
+  if(ONL.user&&m.board!=='foot'){const u=cleanUser(m);ONL.user={...u};setUser(ONL.user)}}
  ratedNote();
 }
 function ratedNote(){
  const o=$('#overlay');if(o.hidden||!ONL.rated||!ONL.match&&!M)return;
  let p=$('#ratedMsg');if(!p){p=document.createElement('p');p.id='ratedMsg';o.insertBefore(p,o.children[1]||null)}
- const r=ONL.rated;p.textContent=r.void?'Result disputed. No rating change.':`${r.delta>0?'+':''}${r.delta} rating · ${r.tier} ${r.rating}`;
+ const r=ONL.rated;p.textContent=r.void?'Result disputed. No rating change.':`${r.foot?'Football ':''}${r.delta>0?'+':''}${r.delta} rating · ${r.tier} ${r.rating}`;
 }
 function onPeerMsg(d){
  switch(d.k){

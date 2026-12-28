@@ -12,13 +12,22 @@ const ALLOWED=(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filt
 const SCHEMA=[
  `CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT NOT NULL,name_lc TEXT NOT NULL UNIQUE,salt TEXT NOT NULL,hash TEXT NOT NULL,rating INTEGER NOT NULL DEFAULT 1000,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS matches(id INTEGER PRIMARY KEY,winner INTEGER,loser INTEGER,wdelta INTEGER,ldelta INTEGER,created INTEGER)`,
- `CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`];
+ `CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`,
+ `CREATE TABLE IF NOT EXISTS fb(id INTEGER PRIMARY KEY,rating INTEGER NOT NULL DEFAULT 1000,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0)`];
 const SQL={
  byName:'SELECT * FROM users WHERE name_lc=?',byId:'SELECT * FROM users WHERE id=?',
  insert:'INSERT INTO users(name,name_lc,salt,hash,created) VALUES(?,?,?,?,?)',
  upd:'UPDATE users SET rating=?,wins=wins+?,losses=losses+? WHERE id=?',
  match:'INSERT INTO matches(winner,loser,wdelta,ldelta,created) VALUES(?,?,?,?,?)',
  board:'SELECT name,rating,wins,losses FROM users WHERE wins+losses>0 ORDER BY rating DESC,wins DESC LIMIT 50',
+ fbGet:'SELECT * FROM fb WHERE id=?',
+ fbSet:'INSERT INTO fb(id,rating,wins,losses) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,wins=excluded.wins,losses=excluded.losses',
+ fbBoard:'SELECT u.name AS name,f.rating AS rating,f.wins AS wins,f.losses AS losses FROM fb f JOIN users u ON u.id=f.id WHERE f.wins+f.losses>0 ORDER BY f.rating DESC,f.wins DESC LIMIT 50',
+ fbRank:'SELECT COUNT(*)+1 AS r FROM fb WHERE wins+losses>0 AND (rating>? OR (rating=? AND wins>?))',
+ fightRank:'SELECT COUNT(*)+1 AS r FROM users WHERE wins+losses>0 AND (rating>? OR (rating=? AND wins>?))',
+ winsBoard:'SELECT u.name AS name,u.wins+COALESCE(f.wins,0) AS wins,u.losses+COALESCE(f.losses,0) AS losses FROM users u LEFT JOIN fb f ON f.id=u.id WHERE u.wins+u.losses+COALESCE(f.wins,0)+COALESCE(f.losses,0)>0 ORDER BY wins DESC,losses ASC LIMIT 50',
+ winsOf:'SELECT u.wins+COALESCE(f.wins,0) AS w,u.losses+COALESCE(f.losses,0) AS l FROM users u LEFT JOIN fb f ON f.id=u.id WHERE u.id=?',
+ winsRank:'SELECT COUNT(*)+1 AS r FROM users u LEFT JOIN fb f ON f.id=u.id WHERE u.wins+COALESCE(f.wins,0)>? AND u.wins+u.losses+COALESCE(f.wins,0)+COALESCE(f.losses,0)>0',
  getMeta:'SELECT v FROM meta WHERE k=?',setMeta:'INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)'};
 function localStore(){
  const {DatabaseSync}=require('node:sqlite');
@@ -63,6 +72,16 @@ async function applyElo(winId,loseId){
  const wd=Math.max(1,Math.round(K(w)*(1-ex))),ld=-Math.round(K(l)*ex),nl=Math.max(100,l.rating+ld);
  await db.tx([['upd',[w.rating+wd,1,0,w.id]],['upd',[nl,0,1,l.id]],['match',[w.id,l.id,wd,nl-l.rating,Date.now()]]]);
  return {w:{...pub({...w,rating:w.rating+wd,wins:w.wins+1}),delta:wd},l:{...pub({...l,rating:nl,losses:l.losses+1}),delta:nl-l.rating}};
+}
+
+async function applyEloFb(winId,loseId){
+ const wu=await db.get('byId',[winId]),lu=await db.get('byId',[loseId]);if(!wu||!lu)return null;
+ const w=(await db.get('fbGet',[winId]))||{id:winId,rating:1000,wins:0,losses:0},l=(await db.get('fbGet',[loseId]))||{id:loseId,rating:1000,wins:0,losses:0};
+ const ex=1/(1+10**((l.rating-w.rating)/400)),K=u=>u.wins+u.losses<20?40:24;
+ const wd=Math.max(1,Math.round(K(w)*(1-ex))),ld=-Math.round(K(l)*ex),nl=Math.max(100,l.rating+ld);
+ await db.tx([['fbSet',[w.id,w.rating+wd,w.wins+1,w.losses]],['fbSet',[l.id,nl,l.wins,l.losses+1]]]);
+ const o=(n,r,wn,ls,d)=>({name:n,rating:r,tier:tierOf(r),wins:wn,losses:ls,delta:d,board:'foot'});
+ return {w:o(wu.name,w.rating+wd,w.wins+1,w.losses,wd),l:o(lu.name,nl,l.wins,l.losses+1,nl-l.rating)};
 }
 
 /* ---------- accounts ---------- */
@@ -120,7 +139,18 @@ async function api(req,res,url){
    return json(res,200,{token:mkToken(u.id),user:pub(u)});
   }
   if(req.method==='GET'&&url.pathname==='/api/me'){const u=await bearer(req);return u?json(res,200,{user:pub(u)}):json(res,401,{error:'Please log in again.'})}
-  if(req.method==='GET'&&url.pathname==='/api/leaderboard')return json(res,200,{players:(await db.all('board')).map(r=>({...r,tier:tierOf(r.rating)}))});
+  if(req.method==='GET'&&url.pathname==='/api/leaderboard'){
+   const b=['fight','foot','wins'].includes(url.searchParams.get('b'))?url.searchParams.get('b'):'fight';
+   const rows=await db.all(b==='fight'?'board':b==='foot'?'fbBoard':'winsBoard');
+   const players=rows.map(r=>({...r,tier:r.rating!==undefined?tierOf(r.rating):undefined}));
+   let me=null;const u=await bearer(req).catch(()=>null);
+   if(u){
+    if(b==='fight'&&u.wins+u.losses>0){const k=await db.get('fightRank',[u.rating,u.rating,u.wins]);me={name:u.name,rank:k.r,rating:u.rating,tier:tierOf(u.rating),wins:u.wins,losses:u.losses}}
+    else if(b==='foot'){const f=await db.get('fbGet',[u.id]);if(f&&f.wins+f.losses>0){const k=await db.get('fbRank',[f.rating,f.rating,f.wins]);me={name:u.name,rank:k.r,rating:f.rating,tier:tierOf(f.rating),wins:f.wins,losses:f.losses}}}
+    else if(b==='wins'){const w=await db.get('winsOf',[u.id]);if(w&&w.w+w.l>0){const k=await db.get('winsRank',[w.w]);me={name:u.name,rank:k.r,wins:w.w,losses:w.l}}}
+   }
+   return json(res,200,{board:b,players,me});
+  }
   json(res,404,{error:'Not found'});
  }catch(e){console.error(e.message);json(res,e.message&&/database/i.test(e.message)?503:400,{error:e.message&&/database/i.test(e.message)?'The database is waking up. Try again in a moment.':'Bad request.'})}
 }
@@ -199,8 +229,9 @@ function seat(room,guest){room.guest=guest;guest.room=room;guest.send({t:'joined
  room.host.send({t:'peer',user:info(guest),ranked:room.ranked});guest.send({t:'peer',user:info(room.host),ranked:room.ranked})}
 function finish(room,winIdx){ // winIdx 0 host, 1 guest, -1 none
  if(!room.inMatch)return;room.inMatch=false;room.res={};
- if(!room.ranked||winIdx<0||!room.host||!room.guest){return}
+ if(!(room.ranked||room.rf)||winIdx<0||!room.host||!room.guest){return}
  const w=winIdx===0?room.host:room.guest,l=winIdx===0?room.guest:room.host;
+ if(room.rf){applyEloFb(w.user.id,l.user.id).then(r=>{if(!r)return;w.send({t:'rated',won:true,...r.w});l.send({t:'rated',won:false,...r.l})}).catch(e=>console.error('fb rating failed',e.message));return}
  applyElo(w.user.id,l.user.id).then(r=>{if(!r)return;Object.assign(w.user,r.w);Object.assign(l.user,r.l);w.send({t:'rated',won:true,...r.w});l.send({t:'rated',won:false,...r.l})}).catch(e=>console.error('rating failed',e.message));
 }
 function forfeit(room,leaver){ // a player left mid ranked match: trust the remaining player's report if they made one, else the leaver loses
@@ -241,11 +272,11 @@ async function handle(c,m){
   case 'quick':{leaveAll(c);
    if(m.g==='foot'){ // unrated football quick match: first two waiting players are paired
     queueF.push(c);c.send({t:'queued',g:'foot'});
-    while(queueF.length>=2){const a=queueF.shift(),b=queueF.shift();if(a===b||a.closed||b.closed)continue;const room=mkRoom(a,false);room.g='foot';seat(room,b)}
+    while(queueF.length>=2){const a=queueF.shift(),b=queueF.shift();if(a===b||a.closed||b.closed)continue;const room=mkRoom(a,false);room.g='foot';room.rf=true;seat(room,b)}
     break}
    queue.push({c,r:c.user.rating,since:Date.now()});c.send({t:'queued'});tryPair();break}
   case 'leave':leaveAll(c);break;
-  case 'result':{const r=c.room;if(!r||!r.inMatch||!r.ranked||!r.guest)break;const w=m.w===0||m.w===1?m.w:-1,idx=r.host===c?0:1;
+  case 'result':{const r=c.room;if(!r||!r.inMatch||!(r.ranked||r.rf)||!r.guest)break;const w=m.w===0||m.w===1?m.w:-1,idx=r.host===c?0:1;
    r.res[idx]=w;if(r.res[0]!==undefined&&r.res[1]!==undefined){if(r.res[0]===r.res[1])finish(r,r.res[0]);else{r.inMatch=false;r.res={};r.host.send({t:'rated',void:true});r.guest.send({t:'rated',void:true})}}break}
   case 'm':{const r=c.room;if(!r)break;const to=r.host===c?r.guest:r.host,d=m.d;if(!d||typeof d!=='object')break;
    if(d.k==='start'&&c===r.host&&r.guest){r.inMatch=true;r.res={}}
